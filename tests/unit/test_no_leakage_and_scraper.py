@@ -67,6 +67,9 @@ def test_point_in_time_no_future_leakage_and_lstm_sequences(tmp_path: Path):
     assert feat_era5_map["2024-09-01"] == pytest.approx(35.0)
     assert feat_era5_map["2024-12-31"] == pytest.approx(64.0)
 
+    march_start = compute_features_dataframe(engine, "2024-03-01")
+    assert march_start["era5_freeze_thaw_days_12m"].max() == 0  # мартовские 16 дней ещё неизвестны
+
     # Срез на 2024-09-01
     f_before = compute_features_dataframe(engine, "2024-09-01")
     row_before = f_before[f_before["sys_id"] == "GK-SYS-001417"].iloc[0]

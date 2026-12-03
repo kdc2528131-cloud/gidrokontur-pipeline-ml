@@ -230,6 +230,7 @@ CREATE TABLE IF NOT EXISTS logger_telemetry (
     night_min_noise_db      DOUBLE PRECISION NOT NULL,
     noise_spread_db         DOUBLE PRECISION NOT NULL,
     peak_freq_hz            DOUBLE PRECISION NOT NULL,
+    baseline_noise_db       DOUBLE PRECISION NOT NULL DEFAULT 38.4,
     battery_pct             DOUBLE PRECISION NOT NULL,
     alert_status            TEXT NOT NULL
 );
@@ -264,3 +265,4 @@ ALTER TABLE raw_climate ADD COLUMN IF NOT EXISTS era5_freeze_thaw_days DOUBLE PR
 ALTER TABLE raw_climate ADD COLUMN IF NOT EXISTS era5_source_url TEXT;
 ALTER TABLE enriched_pipe_sections ADD COLUMN IF NOT EXISTS era5_freeze_thaw_days_2024 DOUBLE PRECISION NOT NULL DEFAULT 0.0;
 ALTER TABLE feat_predict_dataset ADD COLUMN IF NOT EXISTS era5_freeze_thaw_days_12m DOUBLE PRECISION NOT NULL DEFAULT 0.0;
+ALTER TABLE logger_telemetry ADD COLUMN IF NOT EXISTS baseline_noise_db DOUBLE PRECISION NOT NULL DEFAULT 38.4;

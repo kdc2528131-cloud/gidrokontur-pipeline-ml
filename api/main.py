@@ -438,6 +438,21 @@ def _build_signal_viz(
     spec_norm = (spec - s_min) / max(1e-6, s_max - s_min)
     spec_grid = [[round(float(v), 3) for v in row] for row in spec_norm]
 
+    # Отдельное представление записи для инженера: треугольные мел-фильтры.
+    fft_size = min(1024, len(ch0))
+    hop = max(1, fft_size // 4)
+    starts = np.linspace(0, len(ch0) - fft_size, min(256, 1 + (len(ch0) - fft_size) // hop)).astype(int)
+    frames = ch0[starts[:, None] + np.arange(fft_size)] * np.hanning(fft_size)
+    power = np.abs(np.fft.rfft(frames, axis=1)) ** 2
+    hz = np.fft.rfftfreq(fft_size, 1 / sr)
+    edges = 700 * np.expm1(np.linspace(0, np.log1p(sr / 1400), 130))
+    weights = np.maximum(0, np.minimum(
+        (hz - edges[:-2, None]) / np.diff(edges)[:-1, None],
+        (edges[2:, None] - hz) / np.diff(edges)[1:, None],
+    ))
+    energy = weights @ power.T
+    mel_db = 10 * np.log10(np.maximum(energy / max(float(energy.max()), 1e-12), 1e-8))
+
     # Взаимно-корреляционная кривая ТДОА в физическом окне задержек
     nyq = 0.5 * sr
     sos = signal.butter(4, [200.0 / nyq, min(0.92, 4000.0 / nyq)], btype="band", output="sos")
@@ -463,6 +478,8 @@ def _build_signal_viz(
         "spectrum_db": psd_list,
         "coherence": coh_list,
         "spectrogram_32x48": spec_grid,
+        "mel_db": mel_db.round(1).tolist(),
+        "duration_s": len(ch0) / sr,
         "tdoa_lags_ms": tdoa_lags,
         "tdoa_corr": tdoa_corr,
     }

@@ -93,8 +93,8 @@ class TelemetryConsumerWorker:
                 conn.execute(
                     text(
                         "INSERT INTO logger_telemetry (telemetry_id, logger_id, sys_id, observed_at, "
-                        "night_min_noise_db, noise_spread_db, peak_freq_hz, battery_pct, alert_status) "
-                        "VALUES (:tid, :lid, :sid, :obs, :ndb, :spr, :freq, :bat, :st)"
+                        "night_min_noise_db, noise_spread_db, peak_freq_hz, battery_pct, alert_status, baseline_noise_db) "
+                        "VALUES (:tid, :lid, :sid, :obs, :ndb, :spr, :freq, :bat, :st, :baseline)"
                     ),
                     {
                         "tid": rec["telemetry_id"],
@@ -102,6 +102,7 @@ class TelemetryConsumerWorker:
                         "sid": rec["sys_id"],
                         "obs": obs_val,
                         "ndb": noise_db,
+                        "baseline": baseline_db,
                         "spr": float(rec.get("noise_spread_db", 2.1)),
                         "freq": float(rec.get("peak_freq_hz", 1050.0)),
                         "bat": float(rec.get("battery_pct", 91.0)),
@@ -110,7 +111,7 @@ class TelemetryConsumerWorker:
                 )
             latest_row = conn.execute(
                 text(
-                    "SELECT telemetry_id, observed_at, night_min_noise_db, alert_status "
+                    "SELECT telemetry_id, observed_at, night_min_noise_db, alert_status, baseline_noise_db "
                     "FROM logger_telemetry "
                     "WHERE sys_id = :sid "
                     "ORDER BY observed_at DESC, telemetry_id DESC "
@@ -149,7 +150,7 @@ class TelemetryConsumerWorker:
             self.online_store.set_section_features(rec["sys_id"], updated)
         elif cached_obs_dt is None or cached_obs_dt < latest_obs_dt or "night_noise_delta_db" not in updated:
             # Если в Redis был пропуск/устаревшее значение после сбоя — восстанавливаем из самого свежего замера в БД
-            updated["night_noise_delta_db"] = round(float(latest_row[2]) - baseline_db, 2)
+            updated["night_noise_delta_db"] = round(float(latest_row[2]) - float(latest_row[4]), 2)
             updated["latest_logger_alert"] = str(latest_row[3])
             updated["latest_logger_observed_at"] = latest_obs_iso
             self.online_store.set_section_features(rec["sys_id"], updated)

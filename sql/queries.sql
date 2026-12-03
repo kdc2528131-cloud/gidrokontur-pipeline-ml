@@ -31,8 +31,8 @@ BEGIN
             COALESCE(MAX(soil_frost_depth_cm), 95.0) AS max_frost_cm,
             COALESCE(SUM(era5_freeze_thaw_days), 0.0) AS era5_days_12m
         FROM raw_climate
-        WHERE TO_DATE(year_month || '-01', 'YYYY-MM-DD') > (p_as_of_date - INTERVAL '365 days')
-          AND TO_DATE(year_month || '-01', 'YYYY-MM-DD') <= p_as_of_date
+        WHERE (TO_DATE(year_month || '-01', 'YYYY-MM-DD') + INTERVAL '1 month - 1 day') > (p_as_of_date - INTERVAL '365 days')
+          AND (TO_DATE(year_month || '-01', 'YYYY-MM-DD') + INTERVAL '1 month - 1 day') <= p_as_of_date
         GROUP BY climate_zone
     ),
     ev_hist AS (

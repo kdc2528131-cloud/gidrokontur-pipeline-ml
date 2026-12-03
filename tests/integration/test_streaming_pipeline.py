@@ -148,8 +148,9 @@ def test_kafka_out_of_order_stale_redelivery_does_not_overwrite_newer_redis(tmp_
         "sys_id": "GK-SYS-001417",
         "observed_at": "2024-09-05 02:00:00",
         "night_min_noise_db": 38.9,
-        "baseline_noise_db": 38.4,
+        "baseline_noise_db": 32.0,
     }
+    online_store.clear_section_features("GK-SYS-001417")
     producer.send_event(TOPIC_MONITOR, "GK-SYS-001417", older)
     producer.send_event(TOPIC_MONITOR, "GK-SYS-001417", older)
     stats_old = consumer.process_pending(max_records=10)

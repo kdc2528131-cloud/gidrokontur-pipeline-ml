@@ -334,7 +334,13 @@
       padding: 18px;
       border-top: 1px solid var(--border);
     }
-  </style>
+  .poly-cell,.vis-title span,.form-row>div {min-width:0;overflow-wrap:anywhere}
+    .vis-title {flex-wrap:wrap;gap:4px}
+    .chart-canvas {max-width:100%}
+    .axis-note {font-size:12px;color:#cbd5e1;margin:4px 8px 10px}
+    #check-wav:not(:disabled){background:#b91c1c;color:white;border-color:#ef4444}
+    #wav-progress{width:min(100%,280px)}
+    </style>
 </head>
 <body>
   <header>
@@ -496,11 +502,11 @@
           <div>
             <div class="vis-box" style="margin-top:0;">
               <div class="vis-title"><span>Пропуски в сырой выгрузке по колонкам</span><span>шт. записей</span></div>
-              <canvas id="canvas-etl-miss" class="chart-canvas" height="150"></canvas>
+              <canvas id="canvas-etl-miss" class="chart-canvas" height="150"></canvas><div class="axis-note">Число пропусков по полям исходных данных</div>
             </div>
             <div class="vis-box">
               <div class="vis-title"><span>WebScraping метеоархива: переходы через 0 °C и промерзание грунта (6 зон)</span><span>raw_climate</span></div>
-              <canvas id="canvas-climate" class="chart-canvas" height="175"></canvas>
+              <canvas id="canvas-climate" class="chart-canvas" height="175"></canvas><div class="axis-note">Климатическая зона · Число циклов замерзания</div>
             </div>
           </div>
         </div>
@@ -537,11 +543,11 @@
         <div class="grid-2" style="margin-bottom:0;">
           <div class="vis-box" style="margin-top:0;">
             <div class="vis-title"><span>Качество ранжирования: ROC-AUC и Precision@100 (выше — лучше)</span><span>Holdout 2025</span></div>
-            <canvas id="canvas-models-auc" class="chart-canvas" height="225"></canvas>
+            <canvas id="canvas-models-auc" class="chart-canvas" height="225"></canvas><div class="axis-note">Модель · Значение метрики, 0–1</div>
           </div>
           <div class="vis-box" style="margin-top:0;">
             <div class="vis-title"><span>Калибровка вероятностей Brier Score (НИЖЕ константы 0.1507 — лучше!)</span><span>Holdout 2025</span></div>
-            <canvas id="canvas-models-brier" class="chart-canvas" height="225"></canvas>
+            <canvas id="canvas-models-brier" class="chart-canvas" height="225"></canvas><div class="axis-note">Модель · Средняя квадратичная ошибка вероятности</div>
           </div>
         </div>
       </div>
@@ -638,22 +644,22 @@
 
         <div class="form-row" style="padding-top:8px; border-top:1px dashed var(--border);">
           <div>
-            <label>Или загрузить свой локальный WAV с ПК через <code>/api/v1/verify/wav</code></label>
-            <input type="file" id="custom-wav-file" accept=".wav,audio/wav" />
+            <label>Выберите WAV-файл на компьютере</label>
+            <input type="file" onchange="wavSelected()" id="custom-wav-file" accept=".wav,audio/wav" />
           </div>
-          <button class="btn btn-outline" onclick="uploadCustomWav()">Проверить загруженный WAV</button>
+          <button id="check-wav" disabled class="btn btn-outline" onclick="uploadCustomWav()">Проверить выбранный WAV</button><div><progress hidden id="wav-progress" max="100"></progress><span id="wav-status" role="status"></span></div>
         </div>
 
         <div id="qa-verdict-banner"></div>
 
         <div class="grid-2" style="margin-top:12px; margin-bottom:0;">
           <div class="vis-box" style="margin-top:0;">
-            <div class="vis-title"><span>Осциллограмма (Канал А — голубой, Канал Б — жёлтый; красным — порог перегрузки АЦП)</span><span>0–1500 мс</span></div>
-            <canvas id="canvas-waveform" class="chart-canvas" height="220"></canvas>
+            <div class="vis-title"><span>Осциллограмма (Канал А — голубой, Канал Б — жёлтый; красным — порог перегрузки АЦП)</span></div>
+            <canvas id="canvas-waveform" class="chart-canvas" height="220"></canvas><div class="axis-note">Время, мс · Амплитуда относительно полной шкалы АЦП</div>
           </div>
           <div class="vis-box" style="margin-top:0;">
-            <div class="vis-title"><span>Спектр мощности БПФ (дБ, голубой) и когерентность Уэлча (зелёный)</span><span>0–8000 Гц</span></div>
-            <canvas id="canvas-spectrum" class="chart-canvas" height="220"></canvas>
+            <div class="vis-title"><span>Спектр мощности БПФ (дБ, голубой) и когерентность Уэлча (зелёный)</span></div>
+            <canvas id="canvas-spectrum" class="chart-canvas" height="220"></canvas><div class="axis-note">Частота, Гц · Спектральная плотность, дБ/Гц · Когерентность, 0–1</div>
           </div>
         </div>
       </div>
@@ -671,7 +677,7 @@
             <div id="bars-1d"></div>
             <div class="vis-box" style="padding:8px;">
               <div class="vis-title"><span>Входной сигнал Канала А</span><span>1D</span></div>
-              <canvas id="canvas-locate-1d" class="chart-canvas" height="105"></canvas>
+              <canvas id="canvas-locate-1d" class="chart-canvas" height="105"></canvas><div class="axis-note">Время, мс · Амплитуда относительно полной шкалы</div>
             </div>
           </div>
 
@@ -680,7 +686,7 @@
             <div class="sub" style="margin-bottom:8px;">Тепловая карта частот (OOF Acc = 100.0%)</div>
             <div id="bars-2d"></div>
             <div class="vis-box" style="padding:8px;">
-              <div class="vis-title"><span>Спектрограмма [32 × 48]</span><span>2D-CNN</span></div>
+              <div class="vis-title"><span>Мел-спектрограмма канала А</span><span>Энергия, дБ относительно максимума</span></div>
               <canvas id="canvas-spec-2d" class="chart-canvas" height="105"></canvas>
             </div>
           </div>
@@ -705,7 +711,7 @@
           </div>
           <div class="vis-box" style="margin-top:0;">
             <div class="vis-title"><span>Кривая взаимной корреляции ТДОА R<sub>AB</sub>(τ)</span><span id="tdoa-meta">—</span></div>
-            <canvas id="canvas-tdoa" class="chart-canvas" height="165"></canvas>
+            <canvas id="canvas-tdoa" class="chart-canvas" height="165"></canvas><div class="axis-note">Задержка, мс · Нормированная корреляция, −1…1</div>
           </div>
         </div>
       </div>
@@ -737,7 +743,7 @@
           </div>
           <div class="vis-box">
             <div class="vis-title"><span>Суточный профиль шума в колодце (база vs текущая ночь)</span><span id="monitor-kafka-badge">Готов</span></div>
-            <canvas id="canvas-monitor" class="chart-canvas" height="165"></canvas>
+            <canvas id="canvas-monitor" class="chart-canvas" height="165"></canvas><div class="axis-note">Время суток · Ночной уровень шума, дБ</div>
           </div>
           <div id="monitor-status-box" style="margin-top:10px;"></div>
         </div>
@@ -967,9 +973,9 @@
           ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px system-ui";
           ctx.fillText(`${z.freeze_thaw_total} ц.`, x + 8, 127 - bh);
           ctx.fillStyle = "#93a6c4"; ctx.font = "10.5px system-ui";
-          ctx.fillText(z.climate_zone.replace("Зона-", "З").slice(0, 12), x + 4, 150);
+          ctx.fillText(z.climate_zone.replace("Зона-", "З").slice(0, 12), x + 4, 150,colW-5);
           ctx.fillStyle = "#7dd3fc";
-          ctx.fillText(`промерз. ${z.max_frost_depth_cm} см`, x + 4, 166);
+          ctx.fillText(`промерз. ${z.max_frost_depth_cm} см`, x + 4, 166,colW-5);
         });
       }
     }
@@ -1164,19 +1170,20 @@
         const colW = (w - 30) / items.length;
         items.forEach((m, i) => {
           const x = 18 + i * colW;
-          const hAuc = Math.max(8, ((m.auc - 0.4) / 0.6) * 145);
+          const hAuc = Math.max(8, m.auc * 145);
           const hP1 = Math.max(8, (m.p100) * 145);
           ctx.fillStyle = m.col;
           ctx.beginPath(); ctx.roundRect(x + 4, 180 - hAuc, Math.max(12, colW * 0.34), hAuc, 3); ctx.fill();
           ctx.fillStyle = "rgba(255,255,255,0.28)";
           ctx.beginPath(); ctx.roundRect(x + 6 + Math.max(12, colW * 0.34), 180 - hP1, Math.max(10, colW * 0.28), hP1, 3); ctx.fill();
           ctx.fillStyle = "#fff"; ctx.font = "bold 10.5px system-ui";
-          ctx.fillText(m.auc.toFixed(3), x + 2, 175 - hAuc);
+          ctx.fillText(m.auc.toFixed(3), x+1, 175-hAuc,colW*.40);
+          ctx.fillText(m.p100.toFixed(2), x+6+Math.max(12,colW*.34),175-hP1,colW*.35);
           ctx.fillStyle = "#cbd5e1"; ctx.font = "10.5px system-ui";
-          ctx.fillText(m.name, x + 2, 200);
+          ctx.fillText(m.name, x + 2, 200,colW-5);
         });
         ctx.fillStyle = "#93a6c4"; ctx.font = "11px system-ui";
-        ctx.fillText("Цветной столбик: ROC-AUC · Серый рядом: Precision@100", 18, 219);
+        ctx.fillText("Цветной столбик: ROC-AUC · Серый рядом: Precision@100", 18, 219,w-34);
       }
 
       const c2 = document.getElementById("canvas-models-brier");
@@ -1191,7 +1198,7 @@
         ctx.beginPath(); ctx.moveTo(15, baseConstY); ctx.lineTo(w - 15, baseConstY); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = "#fca5a5"; ctx.font = "11px system-ui";
-        ctx.fillText("Порог константы = 0.1507 (всё ниже — лучше!)", 18, baseConstY - 5);
+        ctx.fillText("Порог константы = 0.1507 (всё ниже — лучше!)", 18, 218,w-34);
 
         const colW = (w - 30) / items.length;
         items.forEach((m, i) => {
@@ -1202,7 +1209,7 @@
           ctx.fillStyle = "#fff"; ctx.font = "bold 10.5px system-ui";
           ctx.fillText(m.brier.toFixed(4), x + 4, 175 - bh);
           ctx.fillStyle = "#cbd5e1"; ctx.font = "10.5px system-ui";
-          ctx.fillText(m.name, x + 4, 200);
+          ctx.fillText(m.name, x + 4, 200,colW-5);
         });
       }
     }
@@ -1289,22 +1296,46 @@
       renderAllSignalVisuals(lastWavPayload);
     }
 
+    function wavSelected() {
+      const file = document.getElementById("custom-wav-file").files[0];
+      document.getElementById("check-wav").disabled = !file;
+      document.getElementById("wav-status").textContent = file ? "Файл выбран. Нажмите «Проверить»." : "";
+      document.getElementById("qa-verdict-banner").replaceChildren();
+    }
+
     async function uploadCustomWav() {
-      const inp = document.getElementById("custom-wav-file");
-      if (!inp.files || !inp.files.length) return;
-      await ensureTokens();
-      const fd = new FormData();
-      fd.append("file", inp.files[0]); fd.append("element_id", "CUSTOM-WAV");
-      const r = await fetch("/api/v1/verify/wav", {
-        method: "POST", headers: { "Authorization": `Bearer ${tokens.engineer}` }, body: fd
-      });
-      const qa = await r.json();
+      const inp = document.getElementById("custom-wav-file"), btn = document.getElementById("check-wav");
+      const progress = document.getElementById("wav-progress"), status = document.getElementById("wav-status");
+      if (!inp.files.length || btn.disabled) return;
+      inp.disabled = btn.disabled = true;
+      progress.hidden = false; progress.removeAttribute("value");
+      status.textContent = "Подготовка к загрузке…";
+      try {
+        await ensureTokens();
+        const fd = new FormData();
+        fd.append("file", inp.files[0]); fd.append("element_id", "CUSTOM-WAV");
+        const qa = await new Promise((resolve,reject) => {
+          const req = new XMLHttpRequest();
+          req.open("POST","/api/v1/verify/wav");
+          req.responseType = "json";
+          req.setRequestHeader("Authorization","Bearer " + tokens.engineer);
+          req.upload.onprogress = e => {
+            if (e.lengthComputable) progress.value = Math.round(100*e.loaded/e.total);
+            status.textContent = "Загрузка " + (e.lengthComputable ? progress.value+"%" : "…");
+          };
+          req.upload.onload = () => {progress.removeAttribute("value");status.textContent="Файл передан. Идёт проверка…";};
+          req.onload = () => req.status >= 200 && req.status < 300 && req.response ? resolve(req.response) : reject(Error("Ошибка проверки (HTTP "+req.status+")"));
+          req.onerror = () => reject(Error("Не удалось связаться с сервером"));
+          req.send(fd);
+        });
+        status.textContent = "Проверка завершена.";
       const ok = qa.qa_status === "PASS" || qa.qa_status === "INCOHERENT";
       document.getElementById("qa-verdict-banner").innerHTML = `
         <div class="step-box ${ok ? "done" : "emerg"}">
           <span class="badge ${ok ? "b-ok" : "b-emerg"}">Загруженный файл · Статус QA: ${qa.qa_status}</span>
           <div style="margin-top:6px;">Причины / предупреждения: <b>${(qa.warnings || []).join(", ") || "нарушений не обнаружено"}</b> · Полоса когерентности: <b>${qa.coherence_bandwidth_hz} Гц</b> · Вероятность спуфинга (IF+RF): <b>${(qa.spoof_probability * 100).toFixed(1)}%</b></div>
         </div>`;
+      } catch(e) { status.textContent = e.message; } finally { progress.hidden=true; inp.disabled=btn.disabled=false; }
     }
 
     function renderAllSignalVisuals(d) {
@@ -1375,6 +1406,9 @@
         };
         drawArr(v.waveform_ch1, "rgba(245,158,11,0.75)");
         drawArr(v.waveform_ch0, "#38bdf8");
+        ctx.fillStyle="#e2e8f0";ctx.font="11px system-ui";
+        ctx.fillText("+1",3,mid-amp);ctx.fillText("0",3,mid-3);ctx.fillText("−1",3,mid+amp);
+        ctx.fillText("0 мс",6,h-2);ctx.fillText(Math.round(v.duration_s*1000)+" мс",w-57,h-2);
       }
 
       const cs = document.getElementById("canvas-spectrum");
@@ -1384,13 +1418,14 @@
         const ctx = cs.getContext("2d");
         ctx.clearRect(0, 0, w, h);
         const freqs = v.freq_hz, psd = v.spectrum_db, coh = v.coherence;
+        const maxFreq = freqs[freqs.length-1];
         const maxDb = Math.max(...psd, -10), minDb = Math.min(...psd, maxDb - 65);
         ctx.fillStyle = "rgba(56,189,248,0.06)";
-        ctx.fillRect((200 / 8000) * w, 10, ((4000 - 200) / 8000) * w, h - 34);
+        ctx.fillRect((200 / maxFreq) * w, 10, ((4000 - 200) / maxFreq) * w, h - 34);
 
         ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8; ctx.beginPath();
         freqs.forEach((f, i) => {
-          const x = (f / 8000) * (w - 20) + 10;
+          const x = (f / maxFreq) * (w - 20) + 10;
           const y = (h - 28) - ((psd[i] - minDb) / Math.max(1, maxDb - minDb)) * (h - 46);
           i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         });
@@ -1398,13 +1433,13 @@
 
         ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 1.8; ctx.beginPath();
         freqs.forEach((f, i) => {
-          const x = (f / 8000) * (w - 20) + 10;
+          const x = (f / maxFreq) * (w - 20) + 10;
           const y = (h - 28) - coh[i] * (h - 46);
           i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         });
         ctx.stroke();
         ctx.fillStyle = "#93a6c4"; ctx.font = "11px system-ui";
-        ctx.fillText("0 Гц", 10, h - 8); ctx.fillText("2000 Гц", w * 0.25, h - 8); ctx.fillText("4000 Гц", w * 0.5, h - 8); ctx.fillText("8000 Гц", w - 52, h - 8);
+        ctx.fillText("0 Гц", 10, h - 8); ctx.fillText(Math.round(maxFreq/2)+" Гц",w*.5,h-8);ctx.fillText(Math.round(maxFreq)+" Гц",w-52,h-8);
       }
     }
 
@@ -1426,18 +1461,25 @@
 
       const c2 = document.getElementById("canvas-spec-2d");
       if (c2 && c2.offsetParent) {
-        const w = c2.clientWidth || 320, h = 105;
-        c2.width = w; c2.height = h;
-        const ctx = c2.getContext("2d");
-        const grid = v.spectrogram_32x48;
-        const rows = grid.length, cols = grid[0].length, cw = w / cols, ch = h / rows;
-        for (let r = 0; r < rows; r++) {
-          for (let col = 0; col < cols; col++) {
-            const val = grid[rows - 1 - r][col];
-            ctx.fillStyle = `rgb(${Math.round(Math.min(255, val * 340))},${Math.round(Math.max(0, Math.min(255, (val - 0.35) * 320)))},${Math.round(Math.max(30, 140 - val * 120))})`;
-            ctx.fillRect(col * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
-          }
-        }
+        const w = c2.width = c2.clientWidth || 320, h = c2.height = 225;
+        const ctx = c2.getContext("2d"), grid=v.mel_db;
+        const left=42, top=22, width=w-left-54, height=h-top-39;
+        const palette=["#24103e","#423c99","#317dba","#17b2a3","#a2da52","#ffdf49","#fb8730","#bb2227"];
+        const color = db => {
+          const t=Math.max(0,Math.min(1,(db+80)/80))*(palette.length-1),i=Math.floor(t);
+          const rgb=k=>[1,3,5].map(j=>parseInt(palette[k].slice(j,j+2),16));
+          const a=rgb(i),b=rgb(Math.min(i+1,palette.length-1));
+          return "rgb("+a.map((x,j)=>Math.round(x+(b[j]-x)*(t-i))).join(",")+")";
+        };
+        grid.forEach((row,r)=>row.forEach((db,c)=>{
+          ctx.fillStyle=color(db);ctx.fillRect(left+c*width/row.length,top+(grid.length-1-r)*height/grid.length,Math.ceil(width/row.length),Math.ceil(height/grid.length));
+        }));
+        for(let i=0;i<height;i++){ctx.fillStyle=color(-80*i/height);ctx.fillRect(w-42,top+i,9,1);}
+        ctx.fillStyle="#dbeafe";ctx.font="11px system-ui";
+        ctx.fillText("Мел-полоса",2,13); ctx.fillText(String(grid.length),8,top+10);ctx.fillText("1",17,top+height);
+        ctx.fillText("0",left, h-20);ctx.fillText((v.duration_s).toFixed(2),left+width-23,h-20);
+        ctx.fillText("Время, с",left+width/2-22,h-4);ctx.fillText("дБ",w-28,13);
+        [0,-40,-80].forEach((n,i)=>ctx.fillText(String(n),w-29,top+8+i*(height-10)/2));
       }
 
       const ct = document.getElementById("canvas-tdoa");

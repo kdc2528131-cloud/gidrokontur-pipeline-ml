@@ -175,6 +175,7 @@ def ensure_schema(engine: Engine) -> None:
         for stmt in ddl_sqlite:
             conn.execute(text(stmt))
         sqlite_migrations = [
+            ("logger_telemetry", "baseline_noise_db", "REAL NOT NULL DEFAULT 38.4"),
             ("raw_climate", "era5_temp_mean_c", "REAL"),
             ("raw_climate", "era5_freeze_thaw_days", "REAL"),
             ("raw_climate", "era5_source_url", "TEXT"),
@@ -416,7 +417,7 @@ def compute_features_dataframe(
     insp_past = inspections[(inspections["dt"] <= cutoff_end) & (inspections["rec_dt"] <= cutoff_end)]
 
     # Зональный климат за последние 12 месяцев до cutoff (имеет пространственную дисперсию по зонам!)
-    clim_dt = pd.to_datetime(climate["year_month"] + "-01")
+    clim_dt = pd.to_datetime(climate["year_month"] + "-01") + pd.offsets.MonthEnd(0)
     clim_win = climate[(clim_dt > cutoff - pd.Timedelta(days=365)) & (clim_dt <= cutoff)]
     if len(clim_win):
         if "era5_freeze_thaw_days" not in clim_win.columns:
