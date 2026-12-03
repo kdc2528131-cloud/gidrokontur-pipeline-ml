@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ГидроКонтур-МЛ — Интеллектуальная диагностика трубопроводов и замкнутый цикл MLOps</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111c30;
+      --panel-alt: #16243d;
+      --border: #243757;
+      --text: #e6eef8;
+      --muted: #93a6c4;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.48;
+    }
+    header {
+      background: linear-gradient(135deg, #0f1b33 0%, #13294b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 28px;
+    }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    h1 { margin: 4px 0 6px; font-size: 24px; font-weight: 700; }
+    .authors { font-size: 13px; color: var(--muted); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pill {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: #cfe9ff;
+    }
+    .pill b { color: #fff; }
+    .btn {
+      background: var(--accent-strong);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: wait; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+    }
+    main { padding: 22px 28px 48px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 18px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 26px; font-weight: 700; margin: 4px 0; color: #fff; }
+    .kpi-note { font-size: 12px; color: #7dd3fc; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .steps-list { display: grid; gap: 9px; margin-top: 12px; }
+    .step-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid #475569;
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 13px;
+    }
+    .step-box.done { border-left-color: var(--ok); }
+    .step-box.emerg { border-left-color: var(--danger); background: rgba(239, 68, 68, 0.09); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-emerg { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+    .b-plan { background: rgba(56, 189, 248, 0.14); color: #bae6fd; }
+    .b-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .b-warn { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 14px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    select, input[type="number"], input[type="text"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .pipe-vis {
+      background: #09101d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 12px 0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    tr.highlight-row { background: rgba(56, 189, 248, 0.12); }
+    tr.emerg-row { background: rgba(239, 68, 68, 0.13); }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .kv {
+      background: var(--panel-alt);
+      border-radius: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+    }
+    .kv span { display: block; font-size: 11px; color: var(--muted); }
+    .kv strong { font-size: 15px; color: #fff; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 18px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top-row">
+        <div>
+          <div class="brand-sub">Университет Иннополис · Выпускная квалификационная работа · Инженер-архитектор ИИ</div>
+          <h1>ГидроКонтур-МЛ: физико-ML диагностика трубопроводов и замкнутый цикл MLOps</h1>
+          <div class="authors">
+            Авторы: <b>Иванайский Александр Александрович</b> (1@8131.ru) · <b>Иванайский Евгений Анатольевич</b> (8131@list.ru)
+            &nbsp;|&nbsp; Нормативная база: СП 124.13330.2012, СП 31.13330.2021, ГОСТ 32388-2013
+          </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <a class="btn btn-outline" href="/docs" target="_blank">OpenAPI / Swagger (/docs)</a>
+          <a class="btn btn-outline" href="/readyz" target="_blank">Статус контура (/readyz)</a>
+        </div>
+      </div>
+      <div class="pills" id="infra-pills">
+        <span class="pill">СУБД (4 слоя): <b id="st-db">проверка...</b></span>
+        <span class="pill">Online Feature Store: <b id="st-redis">проверка...</b></span>
+        <span class="pill">Потоковая шина: <b id="st-kafka">проверка...</b></span>
+        <span class="pill">Активная модель Predict: <b id="st-model">...</b></span>
+        <span class="pill">RBAC: <b>PyJWT (engineer / manager / admin)</b></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Слепой тест 2025 (ROC-AUC, v2)</div>
+        <div class="kpi-val" id="kpi-auc">—</div>
+        <div class="kpi-note" id="kpi-auc-sub">Однократная проверка на N = 6 000 труб</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Калибровка вероятностей (Brier Score)</div>
+        <div class="kpi-val" id="kpi-brier">—</div>
+        <div class="kpi-note" id="kpi-brier-sub">Лучше климатологической константы</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Точность ремонтной квоты (Precision@100)</div>
+        <div class="kpi-val" id="kpi-p100">—</div>
+        <div class="kpi-note" id="kpi-lift">Кратное обогащение плана выездов</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Акустическая локация утечек (ТДОА + CNN)</div>
+        <div class="kpi-val" id="kpi-tdoa">—</div>
+        <div class="kpi-note" id="kpi-cnn">4-фолдовая OOF кросс-валидация (N = 135)</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>1. Сквозной сценарий замкнутого цикла (участок GK-SYS-001417)</span>
+          <button class="btn" id="btn-run-loop" onclick="runClosedLoopDemo()">▶ Запустить 5 этапов цикла</button>
+        </h2>
+        <div class="sub">
+          Демонстрирует разделение <b>Действия A</b> (мгновенный оперативный пересчёт через Online Feature Store без переобучения: подтверждённая утечка выводит участок на <b>#1 место</b> аварийной очереди) и <b>Действия B</b> (отложенное пакетное переобучение v1 → v2 после закрытия горизонта исходов).
+        </div>
+        <div id="loop-chart-box" class="pipe-vis" style="display:none;"></div>
+        <div class="steps-list" id="loop-steps">
+          <div class="step-box">Нажмите <b>«▶ Запустить 5 этапов цикла»</b>, чтобы выполнить живую последовательность REST-запросов (RBAC → Базовый рейтинг v1 → WAV QA + Locate + Diagnose + Kafka → Экстренный подъём в Ранг #1 → Ремонт участка → Переключение модели v2).</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>2. Полевой контур: QA WAV + Локализация ТДОА + ГОСТ 32388</span></h2>
+        <div class="sub">
+          Строгое разделение гидроакустики волновода (50 Гц – 10 кГц, скорость Кортевега–Жуковского <i>c<sub>K</sub></i>) и локальной контактной УЗ-толщинометрии (2–5 МГц).
+        </div>
+        <div class="form-row">
+          <div style="flex:1; min-width:240px;">
+            <label>Эталонная запись WAV на сервере</label>
+            <select id="wav-select" style="width:100%;"></select>
+          </div>
+          <div>
+            <label>УЗТ опора A, мм</label>
+            <input type="number" id="inp-uta" value="4.2" step="0.1" style="width:92px;" />
+          </div>
+          <div>
+            <label>УЗТ опора B, мм</label>
+            <input type="number" id="inp-utb" value="4.5" step="0.1" style="width:92px;" />
+          </div>
+          <div>
+            <label>T воды, °C</label>
+            <input type="number" id="inp-temp" value="95" step="1" style="width:82px;" />
+          </div>
+          <button class="btn" onclick="runWavInspection()">Проверить сигнал</button>
+        </div>
+
+        <div id="wav-result-area">
+          <div class="step-box">Выберите сигнал (например, активную утечку на <b>GK-SYS-001417</b> или пример брака АЦП / гармонического спуфинга) и нажмите «Проверить сигнал».</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>3. Оперативная очередь диспетчера и управление реестром моделей (Top-15 из 6 000 участков)</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" id="m-v1" onclick="switchModel('predict_v1_2023')">v1: LogReg (Calibrated)</button>
+          <button class="btn btn-outline" id="m-v2" onclick="switchModel('predict_v2_2024_closed_loop')">v2: Победитель HPO (Calibrated)</button>
+          <button class="btn btn-outline" id="m-lstm" onclick="switchModel('predict_lstm_v2')">DualBranchLSTM (3м/12м)</button>
+          <button class="btn btn-outline" onclick="loadTopK('2024-09-06')">Обновить рейтинг</button>
+        </div>
+      </h2>
+      <div class="sub" id="topk-caption">Загрузка витрины признаков...</div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Ранг</th>
+              <th>Код участка</th>
+              <th>Статус диспетчеризации</th>
+              <th>Риск 3 мес.</th>
+              <th>Риск 12 мес.</th>
+              <th>Аварий (12м)</th>
+              <th>h_min / h_ном</th>
+              <th>Запас ГОСТ</th>
+              <th>Утечка</th>
+              <th>Шум логгера, дБ</th>
+              <th>Источник признаков</th>
+            </tr>
+          </thead>
+          <tbody id="topk-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Платформа «ГидроКонтур-МЛ» (версия 2.0) · Открытая учебно-инженерная архитектура для аттестации Университета Иннополис
+  </footer>
+
+  <script>
+    const DEMO_PASS = "gidrokontur-demo-2026";
+    let tokens = { engineer: null, manager: null, admin: null };
+    let currentAsOf = "2024-09-01";
+
+    async function ensureTokens() {
+      if (tokens.admin) return;
+      const roles = [
+        ["engineer", "engineer@gidrokontur.local"],
+        ["manager", "manager@gidrokontur.local"],
+        ["admin", "1@8131.ru"]
+      ];
+      for (const [key, email] of roles) {
+        const r = await fetch("/api/v1/auth/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password: DEMO_PASS })
+        });
+        if (r.ok) {
+          const d = await r.json();
+          tokens[key] = d.access_token;
+        }
+      }
+    }
+
+    async function loadReadyAndSamples() {
+      const r = await fetch("/readyz");
+      const d = await r.json();
+      document.getElementById("st-db").textContent = d.db_dialect === "postgresql" ? "PostgreSQL 16" : "SQLite (локальный режим)";
+      document.getElementById("st-redis").textContent = d.online_store_backend === "redis" ? "Redis 7 (< 5 мс)" : "In-Memory Fallback";
+      document.getElementById("st-kafka").textContent = d.kafka_backend === "kafka" ? "Apache Kafka 3.8 (KRaft)" : "In-Memory Bus";
+      document.getElementById("st-model").textContent = `${d.active_predict_model} (${d.active_algorithm})`;
+      highlightModelBtn(d.active_predict_model);
+
+      const bm = d.benchmark_metrics || {};
+      const hold = ((bm.predict || {}).final_holdout_2024_12_31_outcomes_2025 || {});
+      const v2 = hold.predict_v2_2024_closed_loop || {};
+      const cnst = hold.constant_climatology || {};
+      const loc = bm.locate_ensemble || {};
+      if (v2.roc_auc) {
+        document.getElementById("kpi-auc").textContent = v2.roc_auc.toFixed(4);
+        const ci = v2.roc_auc_ci95 ? `95% ДИ: [${v2.roc_auc_ci95[0]}, ${v2.roc_auc_ci95[1]}]` : "";
+        document.getElementById("kpi-auc-sub").textContent = `PR-AUC = ${v2.pr_auc} · ${ci}`;
+        document.getElementById("kpi-brier").textContent = v2.brier_score.toFixed(4);
+        document.getElementById("kpi-brier-sub").textContent = `Константа: ${cnst.brier_score || v2.brier_const} (BSS = +${(v2.brier_skill_score * 100).toFixed(1)}%)`;
+        document.getElementById("kpi-p100").textContent = `${(v2.precision_at_100 * 100).toFixed(1)}%`;
+        document.getElementById("kpi-lift").textContent = `Lift@100 = ${v2.lift_at_100}x · Recall@200 = ${(v2.recall_at_200 * 100).toFixed(1)}%`;
+      }
+      if (loc.tdoa_median_error_m !== undefined) {
+        document.getElementById("kpi-tdoa").textContent = `±${loc.tdoa_median_error_m} м`;
+        document.getElementById("kpi-cnn").textContent = `Ансамбль CNN OOF Acc = ${(loc.oof_accuracy * 100).toFixed(1)}% (N=${loc.oof_samples})`;
+      }
+
+      const sr = await fetch("/api/v1/samples/wav");
+      const sd = await sr.json();
+      const sel = document.getElementById("wav-select");
+      sel.innerHTML = (sd.samples || []).map(s => `<option value="${s.file_name}">${s.label}</option>`).join("");
+
+      await ensureTokens();
+      await loadTopK("2024-09-01");
+      await runWavInspection();
+    }
+
+    function highlightModelBtn(ver) {
+      document.getElementById("m-v1").classList.toggle("active", ver === "predict_v1_2023");
+      document.getElementById("m-v2").classList.toggle("active", ver === "predict_v2_2024_closed_loop");
+      document.getElementById("m-lstm").classList.toggle("active", ver === "predict_lstm_v2");
+    }
+
+    async function switchModel(version) {
+      await ensureTokens();
+      const r = await fetch("/api/v1/models/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.admin}` },
+        body: JSON.stringify({ model_version: version })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        document.getElementById("st-model").textContent = `${d.activated_version} (${d.algorithm})`;
+        highlightModelBtn(d.activated_version);
+        await loadTopK(currentAsOf);
+      }
+    }
+
+    async function loadTopK(asOfDate) {
+      currentAsOf = asOfDate || currentAsOf;
+      await ensureTokens();
+      const r = await fetch(`/api/v1/predict/top-k?as_of_date=${currentAsOf}&k=15&highlight_sys_id=GK-SYS-001417&use_online_overlay=true`, {
+        headers: { "Authorization": `Bearer ${tokens.manager}` }
+      });
+      if (!r.ok) return;
+      const d = await r.json();
+      const hi = d.highlighted_section;
+      document.getElementById("topk-caption").innerHTML =
+        `Срез: <b>${d.as_of_date}</b> · Модель: <b>${d.model_version}</b> (${d.algorithm}) · Проскорировано: <b>${d.total_sections_scored}</b> участков · Активных аварийных утечек: <b>${d.emergency_count}</b>` +
+        (hi ? ` · Позиция GK-SYS-001417: <b>#${hi.rank}</b> (3м=${hi.risk_score_3m}, 12м=${hi.risk_score_12m})` : "");
+
+      const rows = [...d.top_k];
+      if (hi && !rows.some(x => x.sys_id === hi.sys_id)) rows.push(hi);
+
+      document.getElementById("topk-tbody").innerHTML = rows.map(item => {
+        const isHi = item.sys_id === "GK-SYS-001417";
+        const isEm = item.priority_tier === 1;
+        const cls = isEm ? "emerg-row" : (isHi ? "highlight-row" : "");
+        const badge = isEm
+          ? `<span class="badge b-emerg">АВАРИЙНЫЙ ВЫЕЗД</span>`
+          : `<span class="badge b-plan">Плановый контур</span>`;
+        return `<tr class="${cls}">
+          <td><b>#${item.rank}</b></td>
+          <td><b>${item.sys_id}</b></td>
+          <td>${badge}</td>
+          <td>${item.risk_score_3m.toFixed(4)}</td>
+          <td>${item.risk_score_12m.toFixed(4)}</td>
+          <td>${item.events_prev_12m}</td>
+          <td>${item.min_thickness_ratio.toFixed(3)}</td>
+          <td>${(item.residual_margin_ratio * 100).toFixed(1)}%</td>
+          <td>${item.latest_leak_detected ? "ДА" : "нет"}</td>
+          <td>${item.night_noise_delta_db > 0 ? "+" + item.night_noise_delta_db : item.night_noise_delta_db}</td>
+          <td><code>${item.feature_source}</code></td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function runWavInspection() {
+      await ensureTokens();
+      const fname = document.getElementById("wav-select").value;
+      const uta = document.getElementById("inp-uta").value;
+      const utb = document.getElementById("inp-utb").value;
+      const temp = document.getElementById("inp-temp").value;
+      const fd = new FormData();
+      fd.append("file_name", fname);
+      fd.append("sys_id", "GK-SYS-001417");
+      fd.append("ut_a_mm", uta);
+      fd.append("ut_b_mm", utb);
+      fd.append("water_temp_c", temp);
+
+      const r = await fetch("/api/v1/demo/inspect-sample-wav", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${tokens.engineer}` },
+        body: fd
+      });
+      const d = await r.json();
+      const qa = d.qa;
+      const box = document.getElementById("wav-result-area");
+
+      if (d.blocked) {
+        box.innerHTML = `
+          <div class="step-box emerg">
+            <div><span class="badge b-emerg">ОТКЛОНЕНО ВХОДНЫМ ШЛЮЗОМ QA: ${qa.qa_status}</span></div>
+            <p style="margin:8px 0 4px;">Причины блокировки до ML-инференса: <b>${(qa.warnings || []).join(", ")}</b></p>
+            <div style="font-size:12px; color:var(--muted);">
+              Клиппинг АЦП: ${(qa.overload_fraction * 100).toFixed(2)}% · Полоса когерентности: ${qa.coherence_bandwidth_hz} Гц · Вероятность спуфинга: ${(qa.spoof_probability * 100).toFixed(1)}%
+            </div>
+          </div>`;
+        return;
+      }
+
+      const loc = d.locate;
+      const diag = d.diagnose;
+      const leakX = loc.tdoa && loc.tdoa.leak_x_m !== null ? loc.tdoa.leak_x_m : null;
+      const pct = leakX !== null ? Math.min(96, Math.max(4, (leakX / loc.pipe_length_m) * 100)) : null;
+
+      const pipeSvg = leakX !== null ? `
+        <div class="pipe-vis">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px;">
+            <span>Камера А (0.0 м, УЗТ=${uta} мм)</span>
+            <span style="color:#fca5a5; font-weight:700;">Точка утечки ТДОА: ${leakX} м (z = ${loc.tdoa.z_score}, Δt = ${loc.tdoa.tau_ms} мс)</span>
+            <span>Камера Б (${loc.pipe_length_m} м, УЗТ=${utb} мм)</span>
+          </div>
+          <svg width="100%" height="46" viewBox="0 0 600 46">
+            <rect x="18" y="16" width="564" height="14" rx="7" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5"/>
+            <circle cx="18" cy="23" r="7" fill="#38bdf8"/>
+            <circle cx="582" cy="23" r="7" fill="#38bdf8"/>
+            <circle cx="${18 + 5.64 * pct}" cy="23" r="9" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+          </svg>
+        </div>` : `<div class="step-box">Когерентная полоса недостаточна для расчёта координаты ТДОА (доступна только классификация).</div>`;
+
+      box.innerHTML = `
+        <div>
+          <span class="badge b-ok">QA: ${qa.qa_status}</span>
+          <span class="badge b-plan">Когерентность: ${qa.coherence_bandwidth_hz} Гц</span>
+          <span class="badge ${loc.predicted_class === 'active_leak' ? 'b-emerg' : 'b-plan'}">Класс Locate: ${loc.predicted_class} (${(loc.class_probabilities[loc.predicted_class]*100).toFixed(1)}%)</span>
+        </div>
+        ${pipeSvg}
+        <div class="kv-grid">
+          <div class="kv"><span>Скорость Кортевега c_K</span><strong>${loc.korteweg_speed_mps} м/с</strong></div>
+          <div class="kv"><span>Мин. стенка (Diagnose)</span><strong>${diag.min_thickness_mm} мм (номинал ${diag.nominal_thickness_mm})</strong></div>
+          <div class="kv"><span>Отбраковочная ГОСТ 32388</span><strong>${diag.critical_thickness_gost_mm} мм</strong></div>
+          <div class="kv"><span>Остаточный ресурс RUL</span><strong>${diag.estimated_rul_months} мес. (${diag.hoop_stress_mpa} МПа)</strong></div>
+        </div>`;
+    }
+
+    async function runClosedLoopDemo() {
+      const btn = document.getElementById("btn-run-loop");
+      const stepsEl = document.getElementById("loop-steps");
+      const chartBox = document.getElementById("loop-chart-box");
+      btn.disabled = true;
+      stepsEl.innerHTML = `<div class="step-box">Выполняется сквозной сценарий через REST API...</div>`;
+
+      try {
+        await ensureTokens();
+        await switchModel("predict_v1_2023");
+
+        // 0. RBAC проверка инженера -> 403
+        const rbacRes = await fetch("/api/v1/predict/risk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2024-09-01" })
+        });
+
+        // 1. Базовый срез 2024-09-01
+        const s1r = await fetch("/api/v1/predict/top-k?as_of_date=2024-09-01&k=10&highlight_sys_id=GK-SYS-001417&use_online_overlay=false", {
+          headers: { "Authorization": `Bearer ${tokens.manager}` }
+        });
+        const s1 = (await s1r.json()).highlighted_section;
+
+        // 2. Полевое обследование 2024-09-05 (WAV + Логгер Kafka + Инспекция)
+        const fd = new FormData();
+        fd.append("file_name", "demo_gk_001417_leak.wav");
+        fd.append("sys_id", "GK-SYS-001417");
+        fd.append("ut_a_mm", "4.2");
+        fd.append("ut_b_mm", "4.5");
+        fd.append("water_temp_c", "95.0");
+        const wavD = await (await fetch("/api/v1/demo/inspect-sample-wav", {
+          method: "POST", headers: { "Authorization": `Bearer ${tokens.engineer}` }, body: fd
+        })).json();
+
+        const monD = await (await fetch("/api/v1/monitor/loggers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          body: JSON.stringify({
+            telemetry_id: "TEL-UI-" + Date.now(),
+            sys_id: "GK-SYS-001417",
+            observed_at: "2024-09-05 03:00:00",
+            night_min_noise_db: 47.2,
+            baseline_noise_db: 38.4
+          })
+        })).json();
+
+        const insp1 = await (await fetch("/api/v1/inspections", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          body: JSON.stringify({
+            inspection_id: "INSP-LOOP-1417-01",
+            sys_id: "GK-SYS-001417",
+            measured_at: "2024-09-05 11:30:00",
+            module: "Locate",
+            ut_a_mm: 4.2,
+            ut_b_mm: 4.5,
+            min_thickness_mm: wavD.diagnose.min_thickness_mm,
+            leak_detected: 1,
+            leak_confidence: wavD.locate.class_probabilities.active_leak,
+            night_noise_delta_db: monD.trend_assessment.delta_db,
+            engineer_status: "confirmed_leak_and_thinning",
+            as_of_rescore_date: "2024-09-06",
+            repair_performed: false
+          })
+        })).json();
+
+        // 3. Действие A: мгновенный пересчёт 2024-09-06 -> Ранг #1!
+        const s3Risk = await (await fetch("/api/v1/predict/risk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
+          body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2024-09-06", scoring_mode: "online_rescore", use_online_store: true })
+        })).json();
+        const s3Top = await (await fetch("/api/v1/predict/top-k?as_of_date=2024-09-06&k=15&highlight_sys_id=GK-SYS-001417&use_online_overlay=true", {
+          headers: { "Authorization": `Bearer ${tokens.manager}` }
+        })).json();
+        const s3 = s3Top.highlighted_section;
+
+        // Покажем в основной таблице состояние аварийного выезда #1, прежде чем делать шаг 4 или сразу покажем весь цикл!
+        // 4. Профилактическая замена патрубка 2024-09-10 -> 2024-09-11
+        await fetch("/api/v1/inspections", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          body: JSON.stringify({
+            inspection_id: "INSP-LOOP-1417-02-REPAIRED",
+            sys_id: "GK-SYS-001417",
+            measured_at: "2024-09-10 17:00:00",
+            module: "Diagnose",
+            ut_a_mm: 7.0,
+            ut_b_mm: 7.0,
+            min_thickness_mm: 7.0,
+            leak_detected: 0,
+            leak_confidence: 0.0,
+            night_noise_delta_db: 0.2,
+            engineer_status: "repaired_and_verified",
+            as_of_rescore_date: "2024-09-11",
+            repair_performed: true,
+            repair_id: "REP-LOOP-1417-01",
+            repair_date: "2024-09-10",
+            repair_type: "segment_replacement",
+            replaced_length_m: 12.0,
+            post_repair_thickness_mm: 7.0
+          })
+        });
+        const s4Top = await (await fetch("/api/v1/predict/top-k?as_of_date=2024-09-11&k=15&highlight_sys_id=GK-SYS-001417&use_online_overlay=true", {
+          headers: { "Authorization": `Bearer ${tokens.manager}` }
+        })).json();
+        const s4 = s4Top.highlighted_section;
+
+        // 5. Действие B: переключение на модель v2 (2025-01-01)
+        await switchModel("predict_v2_2024_closed_loop");
+        const s5Risk = await (await fetch("/api/v1/predict/risk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
+          body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2025-01-01", scoring_mode: "batch_v2", use_online_store: false })
+        })).json();
+
+        await loadTopK("2024-09-11");
+
+        const bars = [
+          { lbl: "1. До выезда (01.09)", p3: s1.risk_score_3m, p12: s1.risk_score_12m, rk: `#${s1.rank}` },
+          { lbl: "3. Утечка (Action A)", p3: s3.risk_score_3m, p12: s3.risk_score_12m, rk: `#${s3.rank} (АВАРИЯ)` },
+          { lbl: "4. После ремонта", p3: s4.risk_score_3m, p12: s4.risk_score_12m, rk: `#${s4.rank}` },
+          { lbl: "5. Модель v2 (2025)", p3: s5Risk.risk_score_3m, p12: s5Risk.risk_score_12m, rk: "Штатно" }
+        ];
+        chartBox.style.display = "block";
+        chartBox.innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Динамика калиброванной вероятности отказа участка GK-SYS-001417 (оранжевый — 3 мес., голубой — 12 мес.):</div>
+          <svg width="100%" height="145" viewBox="0 0 560 145">
+            ${bars.map((b, i) => {
+              const x = 32 + i * 135;
+              const h3 = Math.max(4, b.p3 * 90);
+              const h12 = Math.max(4, b.p12 * 90);
+              return `<g>
+                <text x="${x + 36}" y="14" fill="#e2e8f0" font-size="11" font-weight="700" text-anchor="middle">${b.rk}</text>
+                <rect x="${x + 8}" y="${112 - h3}" width="26" height="${h3}" rx="4" fill="#f97316"/>
+                <rect x="${x + 38}" y="${112 - h12}" width="26" height="${h12}" rx="4" fill="#38bdf8"/>
+                <text x="${x + 36}" y="132" fill="#93a6c4" font-size="10.5" text-anchor="middle">${b.lbl}</text>
+              </g>`;
+            }).join("")}
+            <line x1="16" y1="112" x2="545" y2="112" stroke="#334155" stroke-width="1"/>
+          </svg>`;
+
+        stepsEl.innerHTML = `
+          <div class="step-box done"><b>Этап 1 (2024-09-01, Baseline v1):</b> Участок в плановом списке обхода — <b>Ранг #${s1.rank} / 6 000</b> (риск 3м = ${s1.risk_score_3m}, 12м = ${s1.risk_score_12m}). Проверка RBAC роли <code>engineer</code> на /predict/risk → <b>HTTP ${rbacRes.status}</b>.</div>
+          <div class="step-box done"><b>Этап 2 (2024-09-05, Полевая диагностика):</b> WAV QA = <b>${wavD.qa.qa_status}</b> (когерентность ${wavD.qa.coherence_bandwidth_hz} Гц); Locate = <b>active_leak (${(wavD.locate.class_probabilities.active_leak*100).toFixed(1)}%)</b> в точке <b>${wavD.locate.tdoa.leak_x_m} м</b> (истина 34.5 м); Diagnose = <b>${wavD.diagnose.min_thickness_mm} мм</b> (ГОСТ h_отбр = ${wavD.diagnose.critical_thickness_gost_mm} мм); Kafka логгер = <b>+${monD.trend_assessment.delta_db} дБ</b>.</div>
+          <div class="step-box emerg"><b>Этап 3 (2024-09-06, Действие A — Online Re-Scoring без переобучения):</b> Чтение из <code>${s3Risk.feature_source}</code> за <b>${s3Risk.feature_read_latency_ms} мс</b>. Подтверждённый свищ присвоил статус <b>АВАРИЙНЫЙ ВЫЕЗД</b>: риск 3м вырос до <b>${s3.risk_score_3m}</b>, участок поднялся на <b>#${s3.rank} место из 6 000</b>!</div>
+          <div class="step-box done"><b>Этап 4 (2024-09-11, Замена патрубка 12 м, стенка 7.0 мм):</b> Флаг утечки сброшен, повторный онлайн-пересчёт опустил риск 3м до <b>${s4.risk_score_3m}</b>, участок ушёл на <b>#${s4.rank} место</b> (штатная зона).</div>
+          <div class="step-box done"><b>Этап 5 (2025-01-01, Действие B — Отложенное переобучение v2):</b> Администратор активировал замороженную калиброванную модель <code>predict_v2_2024_closed_loop</code> (${s5Risk.algorithm}); прогноз для отремонтированного участка = <b>${s5Risk.risk_score_12m}</b>.</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadReadyAndSamples();
+  </script>
+</body>
+</html>

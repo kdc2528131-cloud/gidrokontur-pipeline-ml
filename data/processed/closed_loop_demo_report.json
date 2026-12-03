@@ -1,0 +1,85 @@
+{
+  "sys_id": "GK-SYS-001417",
+  "infrastructure": {
+    "db_dialect": "sqlite",
+    "online_store_backend": "in_memory_fallback",
+    "kafka_backend": "in_memory_bus"
+  },
+  "rbac_checks": {
+    "engineer_predict_risk_status": 403,
+    "manager_activate_model_status": 403
+  },
+  "stage_1_baseline_2024_09_01": {
+    "model_version": "predict_v1_2023",
+    "priority_tier": 2,
+    "risk_score_3m": 0.2278,
+    "risk_score_12m": 0.8135,
+    "rank_of_section": 578,
+    "total_sections": 6000
+  },
+  "stage_2_field_inspection_2024_09_05": {
+    "qa_gatekeeper": {
+      "qa_status": "PASS",
+      "coherence_bandwidth_hz": 3859.38,
+      "pcm_sha256_prefix": "bf9ee725394673f6"
+    },
+    "locate": {
+      "predicted_class": "active_leak",
+      "class_probabilities": {
+        "normal": 0.0,
+        "corrosion_or_interference": 0.0002,
+        "active_leak": 0.9998
+      },
+      "korteweg_speed_mps": 1306.76,
+      "estimated_leak_x_m": 33.73,
+      "ground_truth_leak_x_m": 34.5,
+      "tdoa_z_score": 150.48
+    },
+    "diagnose": {
+      "mode": "STEREO_FULL",
+      "min_thickness_mm": 3.74,
+      "critical_thickness_gost_mm": 2.692,
+      "hoop_stress_mpa": 41.78,
+      "estimated_rul_months": 38.2
+    },
+    "monitor": {
+      "producer_backend": "in_memory_bus",
+      "delta_db": 8.1,
+      "alert_status": "ALERT_LEAK_SUSPECTED",
+      "kafka_stats": {
+        "backend": "in_memory_bus",
+        "processed": 1,
+        "duplicates_skipped": 0,
+        "committed_offsets": 1
+      }
+    },
+    "online_store_backend": "in_memory_fallback",
+    "feature_store_write_latency_ms": 0.044
+  },
+  "stage_3_online_rescore_after_leak_2024_09_06": {
+    "action_type": "Action A: Online Re-Scoring (v1 without retraining)",
+    "model_version": "predict_v1_2023",
+    "priority_tier": 1,
+    "priority_label": "АВАРИЙНЫЙ ВЫЕЗД (активная утечка)",
+    "feature_source": "online_store:in_memory_fallback",
+    "feature_read_latency_ms": 0.008,
+    "risk_score_3m": 0.9738,
+    "risk_score_12m": 0.9888,
+    "rank_of_section": 1
+  },
+  "stage_4_online_rescore_after_repair_2024_09_11": {
+    "repair_id": "REP-LOOP-1417-01",
+    "model_version": "predict_v1_2023",
+    "priority_tier": 2,
+    "risk_score_3m": 0.0075,
+    "risk_score_12m": 0.0268,
+    "rank_of_section": 4449
+  },
+  "stage_5_deferred_batch_retraining_2025_01_01": {
+    "action_type": "Action B: Deferred Batch Retraining & Model Registry Switch",
+    "v1_2025_risk_12m": 0.0271,
+    "activated_v2_version": "predict_v2_2024_closed_loop",
+    "activated_v2_algorithm": "catboost_optuna_calibrated",
+    "v2_2025_risk_12m": 0.0759
+  }
+}
