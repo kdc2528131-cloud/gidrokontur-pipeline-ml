@@ -1,0 +1,13 @@
+split_role,algorithm,variant,feature_set,selected_as_winner,best_params_json,precision_at_100,precision_at_200,recall_at_200,lift_at_100,roc_auc,pr_auc,brier_score,brier_const,brier_skill_score,positive_rate
+validation_selection_2024_01_01,logreg,default,passport_only,False,{},0.96,0.97,0.1691,5.02,0.89,0.768,0.0807,0.1546,0.478,0.1912
+validation_selection_2024_01_01,logreg,default,with_field_features,False,{},0.96,0.975,0.17,5.02,0.8956,0.78,0.0786,0.1546,0.4915,0.1912
+validation_selection_2024_01_01,logreg,optuna_calibrated,with_field_features,False,"{""C"": 0.15818115105630723}",0.96,0.975,0.17,5.02,0.8964,0.7803,0.0786,0.1546,0.4919,0.1912
+validation_selection_2024_01_01,rf,default,passport_only,False,{},0.93,0.94,0.1639,4.86,0.8919,0.7463,0.0836,0.1546,0.459,0.1912
+validation_selection_2024_01_01,rf,default,with_field_features,False,{},0.96,0.95,0.1656,5.02,0.9029,0.7831,0.0758,0.1546,0.5098,0.1912
+validation_selection_2024_01_01,rf,optuna_calibrated,with_field_features,False,"{""n_estimators"": 263, ""max_depth"": 9, ""min_samples_leaf"": 4}",0.97,0.95,0.1656,5.07,0.9032,0.7847,0.0753,0.1546,0.5132,0.1912
+validation_selection_2024_01_01,catboost,default,passport_only,False,{},0.98,0.965,0.1683,5.13,0.9043,0.7832,0.0766,0.1546,0.5045,0.1912
+validation_selection_2024_01_01,catboost,default,with_field_features,False,{},0.98,0.97,0.1691,5.13,0.906,0.7952,0.0737,0.1546,0.5235,0.1912
+validation_selection_2024_01_01,catboost,optuna_calibrated,with_field_features,True,"{""iterations"": 387, ""depth"": 8, ""learning_rate"": 0.02115911028812295, ""l2_leaf_reg"": 9.539378708714796}",0.97,0.975,0.17,5.07,0.9093,0.799,0.0732,0.1546,0.5268,0.1912
+validation_selection_2024_01_01,lightgbm,default,passport_only,False,{},0.97,0.97,0.1691,5.07,0.9011,0.7775,0.0784,0.1546,0.4929,0.1912
+validation_selection_2024_01_01,lightgbm,default,with_field_features,False,{},0.97,0.965,0.1683,5.07,0.9047,0.7931,0.0751,0.1546,0.5142,0.1912
+validation_selection_2024_01_01,lightgbm,optuna_calibrated,with_field_features,False,"{""n_estimators"": 335, ""max_depth"": 6, ""num_leaves"": 12, ""learning_rate"": 0.066333139645336, ""min_child_samples"": 40}",1.0,0.98,0.1709,5.23,0.9075,0.7994,0.0743,0.1546,0.5197,0.1912
