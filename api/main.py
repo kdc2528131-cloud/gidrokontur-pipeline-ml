@@ -608,7 +608,7 @@ def demo_etl_overview(
     raw_df = pd.read_csv(SAMPLES_DIR / "pipes_raw.csv")
     clean_df = pd.read_sql(
         text(
-            "SELECT sys_id, climate_zone, route_length_m, supply_diameter_mm, material, "
+            "SELECT sys_id, climate_zone, route_length_m, supply_diameter_mm, return_diameter_mm, material, "
             "insulation_type, nominal_thickness_mm, operating_pressure_mpa, construction_year "
             "FROM clean_pipes"
         ),
@@ -617,13 +617,26 @@ def demo_etl_overview(
     clean_map = clean_df.set_index("sys_id").to_dict(orient="index")
 
     dup_mask = raw_df.duplicated(subset=["element_id"], keep="first")
-    miss_by_col = {
-        "Толщина стенки (мм)": int(raw_df["nominal_thickness_mm"].isna().sum()),
-        "Давление (МПа)": int(raw_df["operating_pressure_mpa"].isna().sum()),
-        "Тип изоляции": int(raw_df["insulation_type"].isna().sum()),
-        "Год прокладки": int(raw_df["construction_year"].isna().sum()),
-        "Длина / Диаметр": int(raw_df["route_length_m"].isna().sum() + raw_df["supply_diameter_mm"].isna().sum()),
+    col_ru = {
+        "return_diameter_mm": "Обратный диаметр (мм)",
+        "route_length_m": "Протяжённость (м)",
+        "construction_year": "Год прокладки",
+        "nominal_thickness_mm": "Толщина стенки (мм)",
+        "operating_pressure_mpa": "Давление (МПа)",
+        "insulation_type": "Тип изоляции",
+        "supply_diameter_mm": "Диаметр подачи (мм)",
+        "pipe_count": "Число труб",
+        "material": "Материал",
+        "laying_method": "Способ прокладки",
     }
+    miss_by_col = {
+        ru_name: int(raw_df[col].isna().sum())
+        for col, ru_name in col_ru.items()
+        if col in raw_df.columns and int(raw_df[col].isna().sum()) > 0
+    }
+    if not miss_by_col:
+        miss_by_col = {"Пропуски не найдены": 0}
+
     outlier_mask = (
         (raw_df["route_length_m"] <= 0)
         | (raw_df["route_length_m"] > 1200)
@@ -641,7 +654,7 @@ def demo_etl_overview(
             "raw_value": f"Повторная строка {r['element_id']}",
             "clean_value": "Дедупликация (оставлена 1 каноническая запись)",
         })
-    for _, r in raw_df[outlier_mask].head(4).iterrows():
+    for _, r in raw_df[outlier_mask].head(3).iterrows():
         sid = str(r["element_id"])
         c = clean_map.get(sid, {})
         if pd.notna(r["route_length_m"]) and (r["route_length_m"] <= 0 or r["route_length_m"] > 1200):
@@ -668,34 +681,24 @@ def demo_etl_overview(
                 "raw_value": f"{r['operating_pressure_mpa']} МПа",
                 "clean_value": f"{c.get('operating_pressure_mpa', '—')} МПа (регламент сети)",
             })
-    na_rows = raw_df[raw_df["nominal_thickness_mm"].isna() | raw_df["insulation_type"].isna() | raw_df["operating_pressure_mpa"].isna()]
-    for _, r in na_rows.head(4).iterrows():
+    check_na_cols = [c for c in col_ru if c in raw_df.columns]
+    na_any = raw_df[raw_df[check_na_cols].isna().any(axis=1)]
+    seen_na_cols: set[str] = set()
+    for _, r in na_any.iterrows():
+        if len([e for e in examples if e["defect_type"] == "Пропуск в паспорте"]) >= 4:
+            break
         sid = str(r["element_id"])
         c = clean_map.get(sid, {})
-        if pd.isna(r["nominal_thickness_mm"]):
-            examples.append({
-                "sys_id": sid,
-                "defect_type": "Пропуск в паспорте",
-                "field": "nominal_thickness_mm",
-                "raw_value": "NULL / пусто",
-                "clean_value": f"{c.get('nominal_thickness_mm', '—')} мм (медиана диаметра)",
-            })
-        elif pd.isna(r["insulation_type"]):
-            examples.append({
-                "sys_id": sid,
-                "defect_type": "Пропуск в паспорте",
-                "field": "insulation_type",
-                "raw_value": "NULL / пусто",
-                "clean_value": f"{c.get('insulation_type', '—')} (по способу прокладки)",
-            })
-        else:
-            examples.append({
-                "sys_id": sid,
-                "defect_type": "Пропуск в паспорте",
-                "field": "operating_pressure_mpa",
-                "raw_value": "NULL / пусто",
-                "clean_value": f"{c.get('operating_pressure_mpa', '—')} МПа (давление зоны)",
-            })
+        na_cols_row = [col for col in check_na_cols if pd.isna(r[col])]
+        col = next((x for x in na_cols_row if x not in seen_na_cols), na_cols_row[0])
+        seen_na_cols.add(col)
+        examples.append({
+            "sys_id": sid,
+            "defect_type": "Пропуск в паспорте",
+            "field": col_ru.get(col, col),
+            "raw_value": "NULL / пусто",
+            "clean_value": f"{c.get(col, '—')} (восстановлено ETL)",
+        })
 
     with rt.engine.connect() as conn:
         ev_cnt = int(conn.execute(text("SELECT COUNT(*) FROM clean_events")).scalar() or 0)

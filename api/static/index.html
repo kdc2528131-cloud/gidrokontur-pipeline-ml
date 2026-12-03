@@ -24,12 +24,12 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.48;
+      line-height: 1.5;
     }
     header {
       background: linear-gradient(135deg, #0f1b33 0%, #13294b 100%);
       border-bottom: 1px solid var(--border);
-      padding: 18px 28px 14px;
+      padding: 20px 28px 18px;
     }
     .wrap { max-width: 1400px; margin: 0 auto; }
     .top-row {
@@ -46,9 +46,9 @@
       color: var(--accent);
       font-weight: 700;
     }
-    h1 { margin: 4px 0 5px; font-size: 22px; font-weight: 700; }
+    h1 { margin: 4px 0 5px; font-size: 23px; font-weight: 700; }
     .authors { font-size: 13px; color: var(--muted); }
-    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .pill {
       background: rgba(56, 189, 248, 0.1);
       border: 1px solid rgba(56, 189, 248, 0.3);
@@ -58,34 +58,7 @@
       color: #cfe9ff;
     }
     .pill b { color: #fff; }
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(148, 163, 184, 0.16);
-    }
-    .tab-btn {
-      background: rgba(15, 27, 51, 0.75);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tab-btn:hover { color: #fff; border-color: #4b6998; }
-    .tab-btn.active {
-      background: linear-gradient(135deg, #0284c7, #0369a1);
-      color: #fff;
-      border-color: #38bdf8;
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    main { padding: 22px 28px 52px; }
     .btn {
       background: var(--accent-strong);
       color: #fff;
@@ -112,10 +85,68 @@
       border-color: var(--accent);
       background: rgba(56, 189, 248, 0.18);
     }
-    main { padding: 20px 28px 48px; }
+
+    /* Крупные 3 кнопки переключения контуров */
+    .big-switch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 22px 0;
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+    }
+    @media (max-width: 980px) {
+      .big-switch-grid { grid-template-columns: 1fr; position: static; }
+    }
+    .big-btn {
+      text-align: left;
+      background: linear-gradient(160deg, #132038 0%, #0e182b 100%);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+    }
+    .big-btn:hover {
+      border-color: #4f77a8;
+      transform: translateY(-2px);
+    }
+    .big-btn.active {
+      background: linear-gradient(145deg, #074470 0%, #0b2d52 100%);
+      border-color: #38bdf8;
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.28);
+    }
+    .big-btn-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 5px;
+    }
+    .big-btn-title {
+      display: block;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 5px;
+    }
+    .big-btn-desc {
+      display: block;
+      font-size: 12px;
+      color: #b2c5df;
+      line-height: 1.4;
+    }
+    .section-pane { display: none; }
+    .section-pane.active { display: block; }
+
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -150,14 +181,14 @@
     }
     .card h2 {
       margin: 0 0 6px;
-      font-size: 17px;
+      font-size: 18px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
     }
-    .card h3 { margin: 0 0 8px; font-size: 15px; color: #f1f5f9; }
+    .card h3 { margin: 0 0 8px; font-size: 15.5px; color: #f1f5f9; }
     .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
     .step-box {
       background: var(--panel-alt);
@@ -264,7 +295,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
-      height: 520px;
+      height: 540px;
     }
     .heat-tooltip {
       position: absolute;
@@ -330,21 +361,12 @@
         <span class="pill">Активная модель: <b id="st-model">...</b></span>
         <span class="pill">RBAC: <b>PyJWT (engineer / manager / admin)</b></span>
       </div>
-
-      <nav class="nav-tabs" aria-label="Разделы платформы">
-        <button class="tab-btn active" data-tab="overview" onclick="openTab('overview')">1. О системе и Архитектура</button>
-        <button class="tab-btn" data-tab="etl" onclick="openTab('etl')">2. Предобработка и Парсинг (ETL)</button>
-        <button class="tab-btn" data-tab="predict" onclick="openTab('predict')">3. Predict: Карты сети и Модели ИИ</button>
-        <button class="tab-btn" data-tab="qa" onclick="openTab('qa')">4. Шлюз качества звука (QA WAV)</button>
-        <button class="tab-btn" data-tab="locate" onclick="openTab('locate')">5. Locate: 1D/2D CNN + Цифровой двойник</button>
-        <button class="tab-btn" data-tab="closedloop" onclick="openTab('closedloop')">6. Diagnose + Monitor + Замкнутый цикл</button>
-      </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- ======================== ВКЛАДКА 1: О СИСТЕМЕ И АРХИТЕКТУРА ======================== -->
-    <section id="tab-overview" class="tab-panel active">
+    <!-- ======================== 0. СТАТИЧНЫЙ ЛЕНДИНГ: О СИСТЕМЕ И АРХИТЕКТУРА ======================== -->
+    <section id="static-landing">
       <section class="kpi-grid">
         <div class="kpi">
           <div class="kpi-label">Слепой тест 2025 (ROC-AUC, CatBoost v2)</div>
@@ -369,257 +391,252 @@
       </section>
 
       <div class="card">
-        <h2><span>Как система работает на практике (от обхода города до мгновенной реакции на свищ)</span></h2>
-        <div class="sub">Четыре специализированных ML-модуля связаны единой шиной PostgreSQL 16 + Redis 7 + Apache Kafka 3.8 в замкнутый MLOps-цикл.</div>
+        <h2><span>Как устроена платформа «ГидроКонтур-МЛ» (общая схема работы)</span></h2>
+        <div class="sub">Сверху вниз: от исторической базы паспортов и метеоданных до акустической диагностики на объекте и мгновенной реакции в замкнутом цикле MLOps.</div>
         <div class="flow-cards">
           <div class="flow-card">
             <div class="flow-num">1</div>
-            <h3>Модуль Predict (Куда ехать)</h3>
-            <div class="sub" style="margin:0;">Градиентный бустинг и двухголовая нейросеть LSTM (3 и 12 мес.) строят карту риска города и список труб, где авария вероятнее всего.</div>
+            <h3>Контур Predict (Куда ехать)</h3>
+            <div class="sub" style="margin:0;">Чистит грязные паспорта в PostgreSQL, считает физику ГОСТ и строит рейтинг/карту аварийности через Градиентный бустинг и двухголовую LSTM (3 и 12 мес.).</div>
           </div>
           <div class="flow-card">
             <div class="flow-num">2</div>
             <h3>Шлюз QA WAV (Фильтр брака)</h3>
-            <div class="sub" style="margin:0;">До нейросетей проверяет каждый WAV-файл на перегрузку АЦП (клиппинг), отсутствие когерентности, повторы (SHA-256) и синтетический спуфинг.</div>
+            <div class="sub" style="margin:0;">До нейросетей проверяет каждый WAV-файл на клиппинг АЦП, потерю когерентности, повторы SHA-256 и синтетический спуфинг.</div>
           </div>
           <div class="flow-card">
             <div class="flow-num">3</div>
             <h3>Locate и Diagnose (Точный диагноз)</h3>
-            <div class="sub" style="margin:0;">Ансамбль 1D-CNN+BiLSTM и 2D-CNN распознаёт утечку, ТДОА на скорости Кортевега находит её координату (±0.66 м), а ГОСТ 32388 считает остаточный ресурс.</div>
+            <div class="sub" style="margin:0;">Ансамбль 1D-CNN+BiLSTM и 2D-CNN распознаёт утечку, цифровой двойник ТДОА находит её координату (±0.66 м), а ГОСТ 32388 считает остаточный ресурс.</div>
           </div>
           <div class="flow-card">
             <div class="flow-num">4</div>
             <h3>Monitor и Замкнутый цикл (#1)</h3>
-            <div class="sub" style="margin:0;">Ночные логгеры шлют тренд шума в Kafka; при подтверждении течи Redis Online Store без переобучения модели мгновенно ставит трубу на <b>#1 место</b> очереди.</div>
+            <div class="sub" style="margin:0;">Ночные логгеры шлют тренд шума в Kafka; при подтверждении утечки Redis без переобучения мгновенно ставит трубу на <b>#1 место</b> очереди ремонта.</div>
           </div>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>
-          <span>Архитектурная схема комплекса «ГидроКонтур-МЛ»</span>
-          <a class="btn btn-outline" href="/static/architecture.png" target="_blank">Открыть схему во весь экран ↗</a>
-        </h2>
-        <div class="sub">Потоки данных от 4 слоёв PostgreSQL (Raw → Cleaned → Enriched → Features) и парсинга погоды к онлайн-контуру и замкнутому переобучению.</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <b style="font-size:15px;">Архитектурная схема комплекса (4 слоя PostgreSQL · Feature Store · Kafka · Нейросети)</b>
+          <a class="btn btn-outline" href="/static/architecture.png" target="_blank">Открыть схему в полном размере ↗</a>
+        </div>
         <div style="background:#ffffff; border-radius:10px; padding:12px; text-align:center;">
           <img src="/static/architecture.png" alt="Архитектура ГидроКонтур-МЛ" style="max-width:100%; height:auto; border-radius:6px;" />
         </div>
       </div>
     </section>
 
-    <!-- ======================== ВКЛАДКА 2: ПРЕДОБРАБОТКА И ПАРСИНГ (ETL) ======================== -->
-    <section id="tab-etl" class="tab-panel">
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-label">Сырая выгрузка паспортов (Raw Layer)</div>
-          <div class="kpi-val" id="etl-raw">—</div>
-          <div class="kpi-note">Историческая база ГИС 2019–2025</div>
+    <!-- ======================== ПАНЕЛЬ ИЗ 3 КРУПНЫХ ЗАМЕТНЫХ КНОПОК ======================== -->
+    <div class="big-switch-grid" role="tablist" aria-label="Основные разделы защиты">
+      <button class="big-btn active" id="big-btn-predict" onclick="openSection('predict')">
+        <span class="big-btn-tag">Блок 1 · Таблицы, LSTM и Карты</span>
+        <span class="big-btn-title">1. Predict: Предобработка (ETL), Бустинг + LSTM и Карты сетей</span>
+        <span class="big-btn-desc">Очистка «косяков» и парсинг погоды → Сравнение с DualBranchLSTM → Теплосеть (доступная архитектура 165.4 км) → Астана Су Арнасы (квадраты 250×250 м)</span>
+      </button>
+      <button class="big-btn" id="big-btn-acoustic" onclick="openSection('acoustic')">
+        <span class="big-btn-tag">Блок 2 · Полевая диагностика</span>
+        <span class="big-btn-title">2. Акустика и Физика: Шлюз WAV → 1D/2D-CNN → Двойник → ГОСТ</span>
+        <span class="big-btn-desc">Аудиоплеер и входная фильтрация звука → Две ветви CNN и Решающая голова → Координата ТДОА → Разрез стенки ГОСТ 32388 и логгеры Kafka</span>
+      </button>
+      <button class="big-btn" id="big-btn-loop" onclick="openSection('loop')">
+        <span class="big-btn-tag">Блок 3 · Кульминация защиты</span>
+        <span class="big-btn-title">3. Финал защиты: Замкнутый цикл MLOps и Живая очередь БД</span>
+        <span class="big-btn-desc">Запуск 5 этапов на участке GK-SYS-001417 (взлёт утечки на #1 место за &lt; 1 мс через Redis), переключение моделей и сетка полигона БД</span>
+      </button>
+    </div>
+
+    <!-- ===================================================================================== -->
+    <!-- РАЗДЕЛ 1: ПРЕДОБРАБОТКА + МОДЕЛИ ИИ (БУСТИНГ И LSTM) + ТЕПЛОСЕТЬ + АСТАНА СУ АРНАСЫ  -->
+    <!-- ===================================================================================== -->
+    <section id="sec-predict" class="section-pane active">
+      <!-- 1.1 Предобработка и Парсинг погоды -->
+      <div class="card">
+        <h2><span>1.1. Предобработка данных и поиск дефектов выгрузки (ETL + WebScraping погоды)</span></h2>
+        <div class="sub">Блок 2 и 4.1 диплома: автоматический отлов дубликатов ГИС, пропусков и физических аномалий в сырой выгрузке (<code>Raw → Cleaned → Features</code>) + HTML-парсинг метеоархива по 6 районам.</div>
+        <div class="kpi-grid">
+          <div class="kpi" style="background:var(--panel-alt);">
+            <div class="kpi-label">Сырая выгрузка паспортов (Raw)</div>
+            <div class="kpi-val" id="etl-raw">—</div>
+            <div class="kpi-note">Историческая база ГИС 2019–2025</div>
+          </div>
+          <div class="kpi" style="background:var(--panel-alt);">
+            <div class="kpi-label">Поймано дубликатов ГИС</div>
+            <div class="kpi-val" id="etl-dup" style="color:#f59e0b;">—</div>
+            <div class="kpi-note">Исключены по каноническому ключу</div>
+          </div>
+          <div class="kpi" style="background:var(--panel-alt);">
+            <div class="kpi-label">Заполнено пропусков (NULL)</div>
+            <div class="kpi-val" id="etl-miss" style="color:#38bdf8;">—</div>
+            <div class="kpi-note">Восстановлено по сортаменту и зонам</div>
+          </div>
+          <div class="kpi" style="background:var(--panel-alt);">
+            <div class="kpi-label">Исправлено физических выбросов</div>
+            <div class="kpi-val" id="etl-out" style="color:#ef4444;">—</div>
+            <div class="kpi-note">Отрицательные длины, стенки, давление</div>
+          </div>
+          <div class="kpi" style="background:var(--panel-alt);">
+            <div class="kpi-label">Чистых участков (Cleaned / Features)</div>
+            <div class="kpi-val" id="etl-clean" style="color:#22c55e;">—</div>
+            <div class="kpi-note" id="etl-events-note">События и ремонты связаны</div>
+          </div>
         </div>
-        <div class="kpi">
-          <div class="kpi-label">Поймано полных дубликатов ГИС</div>
-          <div class="kpi-val" id="etl-dup" style="color:#f59e0b;">—</div>
-          <div class="kpi-note">Исключены по каноническому ключу</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Заполнено пропусков (NULL / пусто)</div>
-          <div class="kpi-val" id="etl-miss" style="color:#38bdf8;">—</div>
-          <div class="kpi-note">Восстановлено по сортаменту и зонам</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Исправлено физических выбросов</div>
-          <div class="kpi-val" id="etl-out" style="color:#ef4444;">—</div>
-          <div class="kpi-note">Отрицательные длины, стенки, аномальное давление</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Чистых участков (Cleaned / Features)</div>
-          <div class="kpi-val" id="etl-clean" style="color:#22c55e;">—</div>
-          <div class="kpi-note" id="etl-events-note">События, ремонты и инспекции загружены</div>
+
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <h3>Реальные «косяки» сырых паспортов: «Было → Стало»</h3>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr><th>Участок</th><th>Тип дефекта</th><th>Поле</th><th>Грязное значение (До)</th><th>После ETL-очистки</th></tr>
+                </thead>
+                <tbody id="etl-defects-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="vis-box" style="margin-top:0;">
+              <div class="vis-title"><span>Пропуски в сырой выгрузке по колонкам</span><span>шт. записей</span></div>
+              <canvas id="canvas-etl-miss" class="chart-canvas" height="150"></canvas>
+            </div>
+            <div class="vis-box">
+              <div class="vis-title"><span>WebScraping метеоархива: переходы через 0 °C и промерзание грунта (6 зон)</span><span>raw_climate</span></div>
+              <canvas id="canvas-climate" class="chart-canvas" height="175"></canvas>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h2><span>Примеры пойманных дефектов данных: «Было в сырой БД → Стало после ETL»</span></h2>
-          <div class="sub">Реальная сверка таблиц <code>pipes_raw.csv</code> и очищенного слоя <code>clean_pipes</code> в PostgreSQL 16 (Блок 2 диплома).</div>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Участок</th>
-                  <th>Тип дефекта</th>
-                  <th>Поле</th>
-                  <th>Грязное значение (До)</th>
-                  <th>Исправлено в ETL (После)</th>
-                </tr>
-              </thead>
-              <tbody id="etl-defects-tbody"></tbody>
-            </table>
+      <!-- 1.2 Модели ИИ: Градиентный бустинг и Двухголовая LSTM -->
+      <div class="card">
+        <h2><span>1.2. Сравнение моделей прогнозирования: Градиентный бустинг (CatBoost + Optuna) и Двухголовая LSTM</span></h2>
+        <div class="sub">Все модели проверены однократно на слепом будущем 2025 г. (<code>N = 6 000</code>, аварийность <code>18,47%</code>) с вероятностной калибровкой (Brier Score строго лучше константы).</div>
+
+        <div class="grid-2">
+          <div class="step-box done" style="margin-bottom:0;">
+            <span class="badge b-ok">Лидер табличного рейтинга · Optuna HPO</span>
+            <h3 style="margin-top:6px;">Градиентный бустинг (CatBoost v2 + Калибровка)</h3>
+            <div style="font-size:13px; color:#cbd5e1;">
+              • Слепой тест 2025: <b>ROC-AUC = 0.9076</b> (95% ДИ [0.8953; 0.9182]), <b>PR-AUC = 0.7955</b>.<br>
+              • Калибровка: <b>Brier Score = 0.0732</b> против константы 0.1507 (<b>улучшение BSS = +51.4%</b>).<br>
+              • Топ-100 ремонтных участков: <b>Precision@100 = 97.0%</b> (обогащение <b>Lift@100 = 5.25x</b>).<br>
+              • Парный блочный бутстрап против LogReg: прирост <b>ΔAUC = +0.0148</b> статистически значим (<b>p &lt; 0.0001</b>).
+            </div>
+          </div>
+          <div class="step-box" style="margin-bottom:0; border-left-color:#a855f7;">
+            <span class="badge b-plan" style="background:rgba(168,85,247,0.2); color:#e9d5ff;">Последовательная нейросеть · Два горизонта</span>
+            <h3 style="margin-top:6px;">Двухголовая нейросеть DualBranchLSTM (3 мес. и 12 мес.)</h3>
+            <div style="font-size:13px; color:#cbd5e1;">
+              • Читает реальные <b>4-летние последовательности</b> срезов трубы (2021–2024) + ветвь паспортной статики.<br>
+              • <b>Краткосрочная голова (3 мес.):</b> ROC-AUC = <b>0.8292</b>, Brier = <b>0.0578</b> &lt; константы 0.0681 (<b>BSS = +15.2%</b>).<br>
+              • <b>Годовая голова (12 мес.):</b> ROC-AUC = <b>0.8782</b>, PR-AUC = 0.7428, Brier = <b>0.0820</b> &lt; константы 0.1507 (<b>BSS = +45.5%</b>).<br>
+              • Используется в консенсусе на картах вместе с Градиентным бустингом для устойчивости ранжирования.
+            </div>
           </div>
         </div>
 
-        <div class="card">
-          <h2><span>Структура пропусков по полям и WebScraping метеоархива</span></h2>
-          <div class="sub">Блок 4.1: автоматический HTML-парсинг регионального метеоархива по 6 гидрогеологическим зонам и аудит неполноты паспортов.</div>
-          <div class="vis-box">
-            <div class="vis-title"><span>Распределение пропусков паспортизации в сыром слое</span><span>шт. записей</span></div>
-            <canvas id="canvas-etl-miss" class="chart-canvas" height="170"></canvas>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div class="vis-box" style="margin-top:0;">
+            <div class="vis-title"><span>Качество ранжирования: ROC-AUC и Precision@100 (выше — лучше)</span><span>Holdout 2025</span></div>
+            <canvas id="canvas-models-auc" class="chart-canvas" height="225"></canvas>
           </div>
-          <div class="vis-box" style="margin-top:14px;">
-            <div class="vis-title"><span>Переходы через 0 °C (пучение грунта) и глубина промерзания по 6 зонам</span><span>WebScraping (raw_climate)</span></div>
-            <canvas id="canvas-climate" class="chart-canvas" height="190"></canvas>
+          <div class="vis-box" style="margin-top:0;">
+            <div class="vis-title"><span>Калибровка вероятностей Brier Score (НИЖЕ константы 0.1507 — лучше!)</span><span>Holdout 2025</span></div>
+            <canvas id="canvas-models-brier" class="chart-canvas" height="225"></canvas>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- ======================== ВКЛАДКА 3: PREDICT (КАРТЫ + БУСТИНГ + LSTM) ======================== -->
-    <section id="tab-predict" class="tab-panel">
+      <!-- 1.3 Тепловая сеть с доступной архитектурой (165.4 км) -->
       <div class="card">
         <h2>
-          <span>Интерактивные карты приоритетов обследования и ремонта</span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-outline active" id="map-tab-heat" onclick="switchMapMode('heat')">Карта А: Вдоль застройки (165.4 км)</button>
-            <button class="btn btn-outline" id="map-tab-astana" onclick="switchMapMode('astana')">Карта Б: Водоканал «Астана Су Арнасы» (квадраты 250×250 м)</button>
-            <button class="btn btn-outline" id="map-tab-poly" onclick="switchMapMode('poly')">Карта В: Живой полигон БД (36 квадратов, 6 000 труб)</button>
-          </div>
+          <span>1.3. Тепловая сеть с доступной архитектурой (трассировка вдоль застройки — 165,4 км)</span>
+          <span class="badge b-ok">Полная ГИС-геометрия труб</span>
         </h2>
+        <div class="sub">Когда предприятие располагает доступной поучастковой схемой трассировки вдоль домов, модели ранжируют непосредственно каждый участок и секцию сети. Колесо мыши — масштаб, перетаскивание — панорамирование, клик по строке — приближение к участку.</div>
 
-        <!-- Карта А: Теплосеть вдоль застройки -->
-        <div id="map-view-heat">
-          <div class="sub">
-            Обезличенный пример трассировки городской распределительной сети вдоль жилой застройки (<b>165,4 км · 1 250 секций · 4 934 участка</b>). Колесо мыши — масштаб, перетаскивание — панорамирование, клик по трубе или строке таблицы — карточка участка.
-          </div>
-          <div class="form-row">
-            <div>
-              <label>Модель ранжирования на карте</label>
-              <select id="heat-model-sel" onchange="redrawHeatMap()">
-                <option value="LSTM_quarterly">Двухголовая LSTM (квартальный горизонт)</option>
-                <option value="LSTM_annual">Двухголовая LSTM (годовой горизонт)</option>
-                <option value="GB_quarterly">Градиентный бустинг (квартальный)</option>
-                <option value="GB_annual">Градиентный бустинг (годовой)</option>
-                <option value="algorithm">Сводный ансамбль</option>
-              </select>
-            </div>
-            <div>
-              <label>Подсветка приоритета</label>
-              <select id="heat-top-sel" onchange="redrawHeatMap()">
-                <option value="20">ТОП-20 (наивысший риск)</option>
-                <option value="50">ТОП-50 (повышенный риск)</option>
-                <option value="100">ТОП-100 (план обхода)</option>
-                <option value="0">Вся сеть без выделения</option>
-              </select>
-            </div>
-            <button class="btn btn-outline" onclick="fitHeatMap()">Сбросить масштаб</button>
-            <button class="btn btn-outline" onclick="zoomHeat(0.72)">+</button>
-            <button class="btn btn-outline" onclick="zoomHeat(1.38)">−</button>
-          </div>
-          <div class="heat-map-wrap" id="heat-wrap">
-            <canvas id="canvas-heat" style="width:100%; height:100%; display:block; cursor:grab;"></canvas>
-            <div id="heat-tooltip" class="heat-tooltip"></div>
-          </div>
-          <div style="overflow-x:auto; max-height:240px; margin-top:12px;">
-            <table>
-              <thead>
-                <tr><th>Ранг модели</th><th>Участок (Sys)</th><th>Секция</th><th>Рейтинг риска</th><th>Длина, м</th><th>Диаметры, мм</th><th>Событий 2016–2023</th></tr>
-              </thead>
-              <tbody id="heat-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Карта Б: Водоканал Астана Су Арнасы -->
-        <div id="map-view-astana" style="display:none;">
-          <div class="sub" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <span>Пилотная карта водоканала <b>ГКП «Астана Су Арнасы»</b> поверх открытой картографии OpenStreetMap (квадраты <b>250 × 250 м</b> по консенсусу Бустинга и двухголовой LSTM без раскрытия схемы подземных сетей).</span>
-            <a class="btn btn-outline" href="/static/astana_water_map.html" target="_blank">Открыть карту на весь экран ↗</a>
-          </div>
-          <iframe id="astana-iframe" data-src="/static/astana_water_map.html" title="Карта ГКП Астана Су Арнасы" style="width:100%; height:640px; border:1px solid var(--border); border-radius:10px; background:#fff;"></iframe>
-        </div>
-
-        <!-- Карта В: Живой полигон 36 квадратов БД -->
-        <div id="map-view-poly" style="display:none;">
-          <div class="sub">
-            Синхронизирована с вашей живой БД <b>PostgreSQL 16 + Redis 7</b> (6 гидрогеологических районов × 6 диспетчерских квадратов = <b>6 000 участков</b>). Кликните по любому квадрату, чтобы увидеть его самые рискованные трубы. После запуска замкнутого цикла квадрат с <code>GK-SYS-001417</code> загорится красным.
-          </div>
-          <div class="grid-2">
-            <div class="poly-grid" id="poly-grid"></div>
-            <div class="card" style="margin-bottom:0; background:var(--panel-alt);">
-              <h3 id="poly-detail-title">Выберите квадрат слева</h3>
-              <div id="poly-detail-body" class="sub" style="margin-bottom:0;">Клик по квадрату покажет средний риск по 12 мес., максимальный риск по 3 мес. и ТОП-5 труб внутри сектора.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h2><span>Сравнение моделей ИИ (Бустинг vs LSTM vs Физика ГОСТ)</span></h2>
-          <div class="sub">Фактические метрики однократного слепого теста 2025 г. (<code>N = 6 000</code>, базовая аварийность <code>18,47%</code>): чем выше ROC-AUC/Precision и ниже Brier Score, тем лучше.</div>
-          <div class="vis-box">
-            <div class="vis-title"><span>ROC-AUC и Precision@100 (выше — лучше)</span><span>Слепой тест 2025</span></div>
-            <canvas id="canvas-models-auc" class="chart-canvas" height="230"></canvas>
-          </div>
-          <div class="vis-box">
-            <div class="vis-title"><span>Калибровка вероятностей Brier Score (НИЖЕ константы 0.1507 — лучше!)</span><span>BSS до +51.4%</span></div>
-            <canvas id="canvas-models-brier" class="chart-canvas" height="200"></canvas>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>
-            <span>Оперативная очередь диспетчера (Top-15 из 6 000)</span>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-outline" id="m-v1" onclick="switchModel('predict_v1_2023')">v1: LogReg</button>
-              <button class="btn btn-outline" id="m-v2" onclick="switchModel('predict_v2_2024_closed_loop')">v2: CatBoost</button>
-              <button class="btn btn-outline" id="m-lstm" onclick="switchModel('predict_lstm_v2')">DualBranchLSTM</button>
-              <button class="btn btn-outline" onclick="loadTopK(currentAsOf)">↻</button>
-            </div>
-          </h2>
-          <div class="sub" id="topk-caption">Загрузка витрины признаков...</div>
-          <div style="overflow-x:auto; max-height:430px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Ранг</th>
-                  <th>Участок</th>
-                  <th>Статус</th>
-                  <th>Риск 3м</th>
-                  <th>Риск 12м</th>
-                  <th>h_min/h</th>
-                  <th>Утечка</th>
-                  <th>Источник</th>
-                </tr>
-              </thead>
-              <tbody id="topk-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================== ВКЛАДКА 4: ШЛЮЗ КАЧЕСТВА ЗВУКА (QA WAV) ======================== -->
-    <section id="tab-qa" class="tab-panel">
-      <div class="card">
-        <h2><span>Входной шлюз верификации полевых WAV-сигналов (до нейросетей)</span></h2>
-        <div class="sub">
-          Многоуровневый контроль подлинности и качества звука: проверка RIFF-контейнера, Anti-Replay (SHA-256), детекция перегрузки АЦП (клиппинг ≥ 1%), когерентность Уэлча и ансамбль <code>IsolationForest + RandomForest</code> против гармонического спуфинга (<code>OOF Acc = 1.000, N = 160</code>).
+        <div class="kpi-grid">
+          <div class="kpi" style="background:var(--panel-alt); padding:11px 14px;"><div class="kpi-label">Протяжённость сети</div><div class="kpi-val" style="font-size:20px;">165,4 км</div></div>
+          <div class="kpi" style="background:var(--panel-alt); padding:11px 14px;"><div class="kpi-label">Тепловых секций</div><div class="kpi-val" style="font-size:20px;">1 250</div></div>
+          <div class="kpi" style="background:var(--panel-alt); padding:11px 14px;"><div class="kpi-label">Участков (Sys)</div><div class="kpi-val" style="font-size:20px;">4 934</div></div>
+          <div class="kpi" style="background:var(--panel-alt); padding:11px 14px;"><div class="kpi-label">Инцидентов в журнале</div><div class="kpi-val" style="font-size:20px;">4 977</div></div>
         </div>
 
         <div class="form-row">
+          <div>
+            <label>Модель ранжирования на карте</label>
+            <select id="heat-model-sel" onchange="redrawHeatMap()">
+              <option value="LSTM_quarterly">Двухголовая LSTM (квартальный горизонт)</option>
+              <option value="LSTM_annual">Двухголовая LSTM (годовой горизонт)</option>
+              <option value="GB_quarterly">Градиентный бустинг (квартальный)</option>
+              <option value="GB_annual">Градиентный бустинг (годовой)</option>
+              <option value="algorithm">Сводный ансамбль</option>
+            </select>
+          </div>
+          <div>
+            <label>Выделение приоритетных труб</label>
+            <select id="heat-top-sel" onchange="redrawHeatMap()">
+              <option value="20">ТОП-20 (наивысший риск)</option>
+              <option value="50">ТОП-50 (повышенный риск)</option>
+              <option value="100">ТОП-100 (план обхода)</option>
+              <option value="0">Вся сеть без выделения</option>
+            </select>
+          </div>
+          <button class="btn btn-outline" onclick="fitHeatMap()">Сбросить масштаб</button>
+          <button class="btn btn-outline" onclick="zoomHeat(0.72)">+</button>
+          <button class="btn btn-outline" onclick="zoomHeat(1.38)">−</button>
+        </div>
+
+        <div class="heat-map-wrap" id="heat-wrap">
+          <canvas id="canvas-heat" style="width:100%; height:100%; display:block; cursor:grab;"></canvas>
+          <div id="heat-tooltip" class="heat-tooltip"></div>
+        </div>
+        <div style="overflow-x:auto; max-height:250px; margin-top:12px;">
+          <table>
+            <thead>
+              <tr><th>Ранг модели</th><th>Участок (Sys)</th><th>Секция</th><th>Рейтинг риска</th><th>Длина, м</th><th>Диаметры, мм</th><th>Событий 2016–2023</th></tr>
+            </thead>
+            <tbody id="heat-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 1.4 Астана Су Арнасы — без доступной сети, прогноз по квадратам -->
+      <div class="card">
+        <h2>
+          <span>1.4. ГКП «Астана Су Арнасы» — без доступной сети, прогноз по квадратам 250 × 250 м (пилотное внедрение)</span>
+          <a class="btn btn-outline" href="/static/astana_water_map.html" target="_blank">Открыть карту на весь экран ↗</a>
+        </h2>
+        <div class="sub">
+          Подземные сети водоканала являются объектом критической инфраструктуры (ДСП) и не передаются в публичный контур — поэтому ансамбль из 4 моделей (<b>Градиентный бустинг + Двухголовая LSTM годовая + LSTM квартальная + Сводный алгоритм</b>) прогнозирует наиболее аварийные городские квадраты <b>250 × 250 м</b> поверх открытой карты OpenStreetMap. Ниже — полная карта и таблица ТОП-20 перекрёстков.
+        </div>
+        <iframe id="astana-iframe" src="/static/astana_water_map.html" loading="lazy" title="Карта ГКП Астана Су Арнасы" style="width:100%; height:780px; border:1px solid var(--border); border-radius:10px; background:#fff;"></iframe>
+      </div>
+    </section>
+
+    <!-- ===================================================================================== -->
+    <!-- РАЗДЕЛ 2: АКУСТИКА И ФИЗИКА (QA ЗВУКА -> 1D/2D CNN -> ЦИФРОВОЙ ДВОЙНИК -> ГОСТ/KAFKA) -->
+    <!-- ===================================================================================== -->
+    <section id="sec-acoustic" class="section-pane">
+      <!-- 2.1 Шлюз качества звука (QA WAV) -->
+      <div class="card">
+        <h2><span>2.1. Входной шлюз верификации звука (QA WAV до запуска нейросетей)</span></h2>
+        <div class="sub">Проверяет каждый полевой .wav-файл на структуру RIFF, дубликаты PCM (Anti-Replay SHA-256), перегрузку АЦП (клиппинг ≥ 1%), когерентность Уэлча и синтетический спуфинг через ансамбль <code>IsolationForest + RandomForest</code> (<code>4-fold OOF Acc = 1.000, N = 160</code>).</div>
+
+        <div class="form-row">
           <div style="flex:1; min-width:260px;">
-            <label>Выберите эталонный файл WAV (или переключите с 5-й вкладки)</label>
-            <select id="wav-select" style="width:100%;" onchange="syncWavSelect(this.value)"></select>
+            <label>Эталонный полевой WAV-сигнал на сервере</label>
+            <select id="wav-select" style="width:100%;" onchange="onWavChanged(this.value)"></select>
           </div>
           <div>
             <label>Прослушать реальный звук трубы</label>
             <audio id="wav-audio-player" controls style="height:36px; vertical-align:middle;"></audio>
           </div>
-          <button class="btn" onclick="runWavInspection()">▶ Анализировать WAV</button>
+          <button class="btn" onclick="runWavInspection()">▶ Анализировать весь акустический цикл</button>
         </div>
 
         <div class="form-row" style="padding-top:8px; border-top:1px dashed var(--border);">
           <div>
-            <label>Или проверить свой локальный WAV-файл через <code>/api/v1/verify/wav</code></label>
+            <label>Или загрузить свой локальный WAV с ПК через <code>/api/v1/verify/wav</code></label>
             <input type="file" id="custom-wav-file" accept=".wav,audio/wav" />
           </div>
           <button class="btn btn-outline" onclick="uploadCustomWav()">Проверить загруженный WAV</button>
@@ -627,98 +644,88 @@
 
         <div id="qa-verdict-banner"></div>
 
-        <div class="grid-2" style="margin-top:12px;">
-          <div class="vis-box">
-            <div class="vis-title"><span>1. Осциллограмма сигнала (Канал А — голубой, Канал Б — жёлтый; красным — порог перегрузки АЦП)</span><span>0–1500 мс</span></div>
-            <canvas id="canvas-waveform" class="chart-canvas" height="230"></canvas>
+        <div class="grid-2" style="margin-top:12px; margin-bottom:0;">
+          <div class="vis-box" style="margin-top:0;">
+            <div class="vis-title"><span>Осциллограмма (Канал А — голубой, Канал Б — жёлтый; красным — порог перегрузки АЦП)</span><span>0–1500 мс</span></div>
+            <canvas id="canvas-waveform" class="chart-canvas" height="220"></canvas>
           </div>
-          <div class="vis-box">
-            <div class="vis-title"><span>2. Спектр мощности БПФ (дБ, голубой) и межканальная когерентность Уэлча (зелёный)</span><span>0–8000 Гц</span></div>
-            <canvas id="canvas-spectrum" class="chart-canvas" height="230"></canvas>
+          <div class="vis-box" style="margin-top:0;">
+            <div class="vis-title"><span>Спектр мощности БПФ (дБ, голубой) и когерентность Уэлча (зелёный)</span><span>0–8000 Гц</span></div>
+            <canvas id="canvas-spectrum" class="chart-canvas" height="220"></canvas>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- ======================== ВКЛАДКА 5: LOCATE (1D + 2D + РЕШАЮЩАЯ ГОЛОВА + ЦИФРОВОЙ ДВОЙНИК) ======================== -->
-    <section id="tab-locate" class="tab-panel">
+      <!-- 2.2 Двухветвевая нейросеть Locate (1D-CNN + 2D-CNN + Решающая голова) -->
       <div class="card">
-        <h2>
-          <span>Двухветвевая нейросетевая классификация и Цифровой двойник локализации утечки</span>
-          <div style="display:flex; gap:10px; align-items:center;">
-            <select id="wav-select-loc" style="max-width:360px;" onchange="syncWavSelect(this.value)"></select>
-            <button class="btn" onclick="runWavInspection()">Пересчитать Locate</button>
-          </div>
-        </h2>
-        <div class="sub">
-          Обе ветви (временная <b>1D-CNN+BiLSTM</b> и частотно-когерентная <b>2D-CNN</b>) объединяются <b>Решающей головой (Fusion)</b>; при прохождении QA выполняется субдискретная кросс-корреляция <b>ТДОА</b> на скорости волны Кортевега–Жуковского <i>c<sub>K</sub></i>.
-        </div>
-
+        <h2><span>2.2. Нейросетевая классификация Locate: 1D-CNN+BiLSTM + 2D-CNN + Решающая голова (Fusion)</span></h2>
+        <div class="sub">Работает только после прохождения шлюза QA: параллельно анализирует временную волну и частотно-когерентную карту, объединяя прогнозы в Решающей голове.</div>
         <div id="locate-blocked-msg"></div>
 
-        <div class="grid-3" id="locate-branches-grid">
+        <div class="grid-3" style="margin-bottom:0;">
           <div class="card" style="margin-bottom:0; background:var(--panel-alt);">
             <h3>Ветвь 1: 1D-CNN + BiLSTM</h3>
-            <div class="sub" style="margin-bottom:8px;">Анализ временной формы стерео-волны (4-fold OOF Acc = 99.3%)</div>
+            <div class="sub" style="margin-bottom:8px;">Форма стерео-волны (OOF Acc = 99.3%)</div>
             <div id="bars-1d"></div>
             <div class="vis-box" style="padding:8px;">
-              <div class="vis-title"><span>Огибающая входа Канала А</span><span>1D</span></div>
-              <canvas id="canvas-locate-1d" class="chart-canvas" height="110"></canvas>
+              <div class="vis-title"><span>Входной сигнал Канала А</span><span>1D</span></div>
+              <canvas id="canvas-locate-1d" class="chart-canvas" height="105"></canvas>
             </div>
           </div>
 
           <div class="card" style="margin-bottom:0; background:var(--panel-alt);">
             <h3>Ветвь 2: 2D-CNN (STFT + Когерентность)</h3>
-            <div class="sub" style="margin-bottom:8px;">Тепловая частотно-временная карта (4-fold OOF Acc = 100.0%)</div>
+            <div class="sub" style="margin-bottom:8px;">Тепловая карта частот (OOF Acc = 100.0%)</div>
             <div id="bars-2d"></div>
             <div class="vis-box" style="padding:8px;">
-              <div class="vis-title"><span>Тепловая спектрограмма [32 × 48]</span><span>2D-CNN</span></div>
-              <canvas id="canvas-spec-2d" class="chart-canvas" height="110"></canvas>
+              <div class="vis-title"><span>Спектрограмма [32 × 48]</span><span>2D-CNN</span></div>
+              <canvas id="canvas-spec-2d" class="chart-canvas" height="105"></canvas>
             </div>
           </div>
 
           <div class="card" style="margin-bottom:0; background:var(--panel-alt); border-color:rgba(56,189,248,0.45);">
             <h3>Решающая голова (Fusion 0.5 + 0.5)</h3>
-            <div class="sub" style="margin-bottom:8px;">Итоговый консенсус нейросетевого ансамбля (OOF Acc = 100.0%)</div>
+            <div class="sub" style="margin-bottom:8px;">Итог ансамбля (OOF Acc = 100.0%)</div>
             <div id="bars-ens"></div>
             <div id="fusion-verdict-box" style="margin-top:12px;"></div>
           </div>
         </div>
+      </div>
 
-        <div class="grid-2" style="margin-top:16px; margin-bottom:0;">
+      <!-- 2.3 Цифровой двойник трубы и ТДОА -->
+      <div class="card">
+        <h2><span>2.3. Цифровой двойник участка и точная координата утечки (ТДОА на скорости Кортевега–Жуковского)</span></h2>
+        <div class="sub">Полосовая взаимная корреляция 200–4000 Гц с параболической субдискретной интерполяцией пика определяет место прорыва между камерами без вскрытия грунта (медианная ошибка по 45 утечкам — <b>0.66 м</b>).</div>
+        <div class="grid-2" style="margin-bottom:0;">
           <div class="vis-box" style="margin-top:0;">
             <div class="vis-title"><span>Цифровой двойник участка: схема между Камерой А и Камерой Б</span><span id="twin-meta">—</span></div>
             <div id="pipe-twin-svg"></div>
           </div>
           <div class="vis-box" style="margin-top:0;">
-            <div class="vis-title"><span>График взаимно-корреляционной функции ТДОА R<sub>AB</sub>(τ)</span><span id="tdoa-meta">—</span></div>
+            <div class="vis-title"><span>Кривая взаимной корреляции ТДОА R<sub>AB</sub>(τ)</span><span id="tdoa-meta">—</span></div>
             <canvas id="canvas-tdoa" class="chart-canvas" height="165"></canvas>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- ======================== ВКЛАДКА 6: DIAGNOSE + MONITOR + ЗАМКНУТЫЙ ЦИКЛ ======================== -->
-    <section id="tab-closedloop" class="tab-panel">
-      <div class="grid-2">
-        <!-- Diagnose -->
+      <!-- 2.4 Diagnose ГОСТ 32388 и Monitor Kafka -->
+      <div class="grid-2" style="margin-bottom:0;">
         <div class="card" style="margin-bottom:0;">
-          <h2><span>Модуль Diagnose — износ стенки и ресурс по ГОСТ 32388-2013</span></h2>
-          <div class="sub">Гибрид виброакустики изгибных мод оболочки и замеров контактной УЗ-толщинометрии (2–5 МГц) на опорах камер А и Б (<code>OOF MAE = 0.252 мм</code>).</div>
+          <h2><span>2.4. Износ стенки по ГОСТ 32388-2013 (Diagnose)</span></h2>
+          <div class="sub">Объединяет изгибные моды оболочки и контактные замеры УЗТ (2–5 МГц) на опорах камер А и Б (<code>OOF MAE = 0.252 мм</code>).</div>
           <div class="form-row">
-            <div><label>УЗТ опора A (мм)</label><input type="number" id="inp-uta" value="4.2" step="0.1" style="width:95px;" /></div>
-            <div><label>УЗТ опора Б (мм)</label><input type="number" id="inp-utb" value="4.5" step="0.1" style="width:95px;" /></div>
-            <div><label>T воды (°C)</label><input type="number" id="inp-temp" value="95" step="1" style="width:85px;" /></div>
+            <div><label>УЗТ опора A (мм)</label><input type="number" id="inp-uta" value="4.2" step="0.1" style="width:92px;" /></div>
+            <div><label>УЗТ опора Б (мм)</label><input type="number" id="inp-utb" value="4.5" step="0.1" style="width:92px;" /></div>
+            <div><label>T воды (°C)</label><input type="number" id="inp-temp" value="95" step="1" style="width:82px;" /></div>
             <button class="btn" onclick="runWavInspection()">Пересчитать ГОСТ</button>
           </div>
           <div id="diagnose-svg-box" class="vis-box"></div>
           <div id="diagnose-kv-box" class="kv-grid"></div>
         </div>
 
-        <!-- Monitor -->
         <div class="card" style="margin-bottom:0;">
-          <h2><span>Модуль Monitor — ночные акустические логгеры + Apache Kafka</span></h2>
-          <div class="sub">Контроль суточного ночного минимума (02:00–04:00) с ручной фиксацией offset в Kafka и записью сдвига в Redis Online Feature Store.</div>
+          <h2><span>2.5. Ночные логгеры шума + Apache Kafka (Monitor)</span></h2>
+          <div class="sub">Фиксация сдвига ночного минимума (02:00–04:00) с ручным подтверждением offset в Kafka и обновлением Redis Online Store.</div>
           <div class="form-row">
             <div style="flex:1; min-width:160px;">
               <label>Ночной шум логгера: <b id="lbl-noise-db">47.2</b> дБ (база 38.4 дБ)</label>
@@ -727,25 +734,66 @@
             <button class="btn" onclick="sendMonitorKafkaEvent()">Отправить в Kafka</button>
           </div>
           <div class="vis-box">
-            <div class="vis-title"><span>Суточный профиль шума в колодце (базовый фон vs текущая ночь)</span><span id="monitor-kafka-badge">Готов</span></div>
-            <canvas id="canvas-monitor" class="chart-canvas" height="170"></canvas>
+            <div class="vis-title"><span>Суточный профиль шума в колодце (база vs текущая ночь)</span><span id="monitor-kafka-badge">Готов</span></div>
+            <canvas id="canvas-monitor" class="chart-canvas" height="165"></canvas>
           </div>
           <div id="monitor-status-box" style="margin-top:10px;"></div>
         </div>
       </div>
+    </section>
 
-      <!-- Сквозной 5-этапный замкнутый цикл -->
-      <div class="card" style="margin-top:18px;">
+    <!-- ===================================================================================== -->
+    <!-- РАЗДЕЛ 3: ФИНАЛ ЗАЩИТЫ — ЗАМКНУТЫЙ ЦИКЛ + ЖИВАЯ ВИТРИНА БД (36 КВАДРАТОВ ПОЛИГОНА)    -->
+    <!-- ===================================================================================== -->
+    <section id="sec-loop" class="section-pane">
+      <div class="card">
         <h2>
-          <span>Финал защиты: Сквозной замкнутый цикл MLOps (участок GK-SYS-001417)</span>
+          <span>3.1. Сквозной замкнутый цикл MLOps (5 этапов на участке GK-SYS-001417)</span>
           <button class="btn" id="btn-run-loop" onclick="runClosedLoopDemo()">▶ Запустить все 5 этапов цикла вживую</button>
         </h2>
         <div class="sub">
-          Наглядно показывает разницу между <b>Действием A</b> (мгновенная реакция на подтверждённый свищ через Redis Online Store без переобучения → <b>Ранг #1 из 6 000</b>) и <b>Действием B</b> (отложенное переобучение и переключение реестра на <code>CatBoost v2</code>).
+          Демонстрирует <b>Действие A</b> (мгновенная реакция на подтверждённую утечку через <b>Redis Online Store</b> без переобучения модели — труба взлетает с <b>#558</b> на <b>#1 место из 6 000</b>) и <b>Действие B</b> (плановый перезапуск модели <code>v1 LogReg → v2 CatBoost Optuna</code> по итогам года).
         </div>
         <div id="loop-chart-box" class="vis-box" style="display:none;"></div>
         <div id="loop-steps" style="margin-top:12px;">
-          <div class="step-box">Нажмите <b>«▶ Запустить все 5 этапов цикла вживую»</b> — система проверит RBAC, снимет базовый рейтинг v1, прогонит WAV через QA/Locate/Diagnose/Kafka, выведет трубу на <b>#1 место</b>, затем проведёт ремонт и переключит реестр на модель <code>v2</code>.</div>
+          <div class="step-box">Нажмите <b>«▶ Запустить все 5 этапов цикла вживую»</b> — система выполнит полный прогон через PostgreSQL 16 + Redis 7 + Apache Kafka 3.8 и покажет результат каждого этапа.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>3.2. Живая диспетчерская очередь PostgreSQL 16 и 36 секторов тестового полигона ВКР</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-outline" id="m-v1" onclick="switchModel('predict_v1_2023')">v1: LogReg</button>
+            <button class="btn btn-outline" id="m-v2" onclick="switchModel('predict_v2_2024_closed_loop')">v2: CatBoost</button>
+            <button class="btn btn-outline" id="m-lstm" onclick="switchModel('predict_lstm_v2')">DualBranchLSTM</button>
+            <button class="btn btn-outline" onclick="loadTopK(currentAsOf)">↻ Обновить</button>
+          </div>
+        </h2>
+        <div class="sub">
+          Это <b>внутренний тестовый полигон из 6 000 труб в вашей живой БД PostgreSQL</b> (6 районов × 6 диспетчерских квадратов = 36 квадратов), внутри которого находится эталонная труба <code>GK-SYS-001417</code>. Сюда удобно смотреть после запуска 5 этапов: активная утечка появляется на первой строчке таблицы слева, а её сектор справа подсвечивается красным.
+        </div>
+
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <div class="sub" id="topk-caption" style="margin-bottom:8px;">Загрузка очереди диспетчера...</div>
+            <div style="overflow-x:auto; max-height:430px;">
+              <table>
+                <thead>
+                  <tr><th>Ранг</th><th>Участок</th><th>Статус</th><th>Риск 3м</th><th>Риск 12м</th><th>Утечка</th><th>Источник</th></tr>
+                </thead>
+                <tbody id="topk-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="poly-grid" id="poly-grid"></div>
+            <div class="card" style="margin-top:12px; margin-bottom:0; background:var(--panel-alt);">
+              <h3 id="poly-detail-title">Выберите квадрат полигона выше</h3>
+              <div id="poly-detail-body" class="sub" style="margin-bottom:0;">Клик по квадрату покажет средний риск по 12 мес. и ТОП-5 труб этого сектора в живой БД.</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -766,42 +814,25 @@
     let selectedSquareIdx = null;
     let lastWavPayload = null;
 
-    function openTab(tabId) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabId}`));
-      if (tabId === "etl") renderEtlCharts();
-      if (tabId === "predict") {
+    function openSection(secId) {
+      ["predict", "acoustic", "loop"].forEach(id => {
+        document.getElementById(`big-btn-${id}`).classList.toggle("active", id === secId);
+        document.getElementById(`sec-${id}`).classList.toggle("active", id === secId);
+      });
+      if (secId === "predict") {
+        renderEtlCharts();
         renderModelComparisonCharts();
         if (!heatData) loadHeatNetwork();
         else drawHeatMap();
-      }
-      if ((tabId === "qa" || tabId === "locate") && lastWavPayload) {
-        renderAllSignalVisuals(lastWavPayload);
-      }
-      if (tabId === "closedloop") {
+      } else if (secId === "acoustic") {
+        if (lastWavPayload) renderAllSignalVisuals(lastWavPayload);
         drawMonitorChart(Number(document.getElementById("rng-noise-db").value));
+      } else if (secId === "loop") {
+        if (etlData) renderPolygonGrid();
       }
     }
 
-    function switchMapMode(mode) {
-      ["heat", "astana", "poly"].forEach(m => {
-        document.getElementById(`map-tab-${m}`).classList.toggle("active", m === mode);
-        document.getElementById(`map-view-${m}`).style.display = m === mode ? "block" : "none";
-      });
-      if (mode === "astana") {
-        const ifr = document.getElementById("astana-iframe");
-        if (!ifr.src) ifr.src = ifr.dataset.src;
-      } else if (mode === "heat") {
-        if (!heatData) loadHeatNetwork();
-        else drawHeatMap();
-      } else if (mode === "poly" && etlData) {
-        renderPolygonGrid();
-      }
-    }
-
-    function syncWavSelect(val) {
-      document.getElementById("wav-select").value = val;
-      document.getElementById("wav-select-loc").value = val;
+    function onWavChanged(val) {
       document.getElementById("wav-audio-player").src = `/api/v1/samples/wav-audio/${encodeURIComponent(val)}`;
       runWavInspection();
     }
@@ -855,13 +886,13 @@
       const sd = await sr.json();
       const opts = (sd.samples || []).map(s => `<option value="${s.file_name}">${s.label}</option>`).join("");
       document.getElementById("wav-select").innerHTML = opts;
-      document.getElementById("wav-select-loc").innerHTML = opts;
       if ((sd.samples || []).length > 0) {
         document.getElementById("wav-audio-player").src = `/api/v1/samples/wav-audio/${encodeURIComponent(sd.samples[0].file_name)}`;
       }
 
       await ensureTokens();
-      await Promise.all([loadEtlOverview(), loadTopK("2024-09-01"), runWavInspection()]);
+      renderModelComparisonCharts();
+      await Promise.all([loadEtlOverview(), loadHeatNetwork(), loadTopK("2024-09-01"), runWavInspection()]);
       drawMonitorChart(47.2);
     }
 
@@ -878,7 +909,7 @@
       document.getElementById("etl-miss").textContent = f.missing_values_total;
       document.getElementById("etl-out").textContent = f.outliers_corrected;
       document.getElementById("etl-clean").textContent = f.clean_rows.toLocaleString("ru-RU");
-      document.getElementById("etl-events-note").textContent = `${f.events_count} инцидентов · ${f.repairs_count} ремонтов · ${f.inspections_count} инспекций`;
+      document.getElementById("etl-events-note").textContent = `${f.events_count} событий · ${f.repairs_count} ремонтов · ${f.inspections_count} инспекций`;
 
       document.getElementById("etl-defects-tbody").innerHTML = (etlData.defect_examples || []).map(ex => {
         const cls = ex.defect_type.includes("Дубликат") ? "b-warn" : (ex.defect_type.includes("Пропуск") ? "b-plan" : "b-emerg");
@@ -891,41 +922,35 @@
         </tr>`;
       }).join("");
 
-      renderPolygonGrid();
       renderEtlCharts();
+      renderPolygonGrid();
     }
 
     function renderEtlCharts() {
       if (!etlData) return;
-      // 1. График пропусков по полям
       const c1 = document.getElementById("canvas-etl-miss");
       if (c1 && c1.offsetParent) {
-        const w = c1.clientWidth || 520, h = 170;
+        const w = c1.clientWidth || 520, h = 150;
         c1.width = w; c1.height = h;
         const ctx = c1.getContext("2d");
         ctx.clearRect(0, 0, w, h);
         const entries = Object.entries(etlData.funnel.missing_by_column || {});
         const maxV = Math.max(1, ...entries.map(e => e[1]));
         entries.forEach(([lbl, val], i) => {
-          const y = 14 + i * 30;
-          ctx.fillStyle = "#cbd5e1";
-          ctx.font = "12px system-ui";
+          const y = 14 + i * 38;
+          ctx.fillStyle = "#cbd5e1"; ctx.font = "12px system-ui";
           ctx.fillText(lbl, 8, y + 14);
-          const barW = Math.max(4, ((w - 230) * val) / maxV);
+          const barW = Math.max(6, ((w - 245) * val) / maxV);
           ctx.fillStyle = "#38bdf8";
-          ctx.beginPath();
-          ctx.roundRect(170, y + 2, barW, 16, 4);
-          ctx.fill();
-          ctx.fillStyle = "#fff";
-          ctx.font = "bold 12px system-ui";
-          ctx.fillText(String(val), 178 + barW, y + 14);
+          ctx.beginPath(); ctx.roundRect(185, y + 2, barW, 17, 4); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui";
+          ctx.fillText(String(val), 193 + barW, y + 14);
         });
       }
 
-      // 2. График метеопарсинга по 6 зонам
       const c2 = document.getElementById("canvas-climate");
       if (c2 && c2.offsetParent) {
-        const w = c2.clientWidth || 520, h = 190;
+        const w = c2.clientWidth || 520, h = 175;
         c2.width = w; c2.height = h;
         const ctx = c2.getContext("2d");
         ctx.clearRect(0, 0, w, h);
@@ -934,19 +959,15 @@
         const colW = (w - 40) / Math.max(1, zs.length);
         zs.forEach((z, i) => {
           const x = 24 + i * colW;
-          const bh = Math.max(8, (z.freeze_thaw_total / maxC) * 115);
+          const bh = Math.max(8, (z.freeze_thaw_total / maxC) * 100);
           ctx.fillStyle = "#f59e0b";
-          ctx.beginPath();
-          ctx.roundRect(x + 8, 145 - bh, Math.max(18, colW - 28), bh, 4);
-          ctx.fill();
-          ctx.fillStyle = "#fde68a";
-          ctx.font = "bold 11px system-ui";
-          ctx.fillText(`${z.freeze_thaw_total} ц.`, x + 8, 140 - bh);
-          ctx.fillStyle = "#93a6c4";
-          ctx.font = "10.5px system-ui";
-          ctx.fillText(z.climate_zone.replace("Зона-", "З").slice(0, 12), x + 4, 165);
+          ctx.beginPath(); ctx.roundRect(x + 8, 132 - bh, Math.max(18, colW - 28), bh, 4); ctx.fill();
+          ctx.fillStyle = "#fde68a"; ctx.font = "bold 11px system-ui";
+          ctx.fillText(`${z.freeze_thaw_total} ц.`, x + 8, 127 - bh);
+          ctx.fillStyle = "#93a6c4"; ctx.font = "10.5px system-ui";
+          ctx.fillText(z.climate_zone.replace("Зона-", "З").slice(0, 12), x + 4, 150);
           ctx.fillStyle = "#7dd3fc";
-          ctx.fillText(`промерз. ${z.max_frost_depth_cm} см`, x + 4, 180);
+          ctx.fillText(`промерз. ${z.max_frost_depth_cm} см`, x + 4, 166);
         });
       }
     }
@@ -964,9 +985,8 @@
             <span>${cell.square_id}</span>
             <span>${cell.emergency_count > 0 ? "🚨" : (cell.contains_demo_pipe ? "★" : "")}</span>
           </div>
-          <div style="font-size:11px; color:var(--muted); margin:2px 0;">${cell.zone}</div>
-          <div style="font-size:11.5px;">Риск 12м: <b>${(r * 100).toFixed(1)}%</b></div>
-          <div style="font-size:10.5px; color:#93a6c4;">Труб: ${cell.pipes_count}${cell.contains_demo_pipe ? " · 1417" : ""}</div>
+          <div style="font-size:10.5px; color:var(--muted); margin:2px 0;">${cell.zone}</div>
+          <div style="font-size:11px;">Риск: <b>${(r * 100).toFixed(1)}%</b></div>
         </div>`;
       }).join("");
     }
@@ -977,7 +997,7 @@
       const c = etlData.polygon_grid[idx];
       document.getElementById("poly-detail-title").textContent = `${c.square_id} (${c.zone}) — ${c.pipes_count} участков`;
       document.getElementById("poly-detail-body").innerHTML =
-        `<div style="margin-bottom:10px;">Средний риск 12м: <b>${(c.avg_risk_12m * 100).toFixed(1)}%</b> · Макс. риск 3м: <b>${(c.max_risk_3m * 100).toFixed(1)}%</b> · Аварийных: <b>${c.emergency_count}</b></div>` +
+        `<div style="margin-bottom:8px;">Средний риск 12м: <b>${(c.avg_risk_12m * 100).toFixed(1)}%</b> · Макс. риск 3м: <b>${(c.max_risk_3m * 100).toFixed(1)}%</b> · Аварийных: <b>${c.emergency_count}</b></div>` +
         `<table><thead><tr><th>Код участка</th><th>Материал</th><th>Риск 3м</th><th>Риск 12м</th><th>Эшелон</th></tr></thead><tbody>` +
         c.top_pipes.map(p => `<tr class="${p.tier === 1 ? "emerg-row" : ""}"><td><b>${p.sys_id}</b></td><td>${p.material}</td><td>${p.risk_3m}</td><td>${p.risk_12m}</td><td>${p.tier === 1 ? "АВАРИЯ #1" : "План"}</td></tr>`).join("") +
         `</tbody></table>`;
@@ -995,7 +1015,7 @@
       if (!heatData) return;
       const sc = heatData.scale;
       const wrap = document.getElementById("heat-wrap");
-      const w = wrap.clientWidth || 900, h = wrap.clientHeight || 520;
+      const w = wrap.clientWidth || 900, h = wrap.clientHeight || 540;
       heatState.cx = sc.width_m / 2;
       heatState.cy = sc.height_m / 2;
       heatState.scale = Math.min((w - 40) / sc.width_m, (h - 40) / sc.height_m);
@@ -1014,7 +1034,7 @@
       const canvas = document.getElementById("canvas-heat");
       const wrap = document.getElementById("heat-wrap");
       if (!canvas || !wrap.offsetParent) return;
-      const w = wrap.clientWidth || 900, h = wrap.clientHeight || 520;
+      const w = wrap.clientWidth || 900, h = wrap.clientHeight || 540;
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#f8fafc";
@@ -1026,33 +1046,23 @@
       const topN = Number(document.getElementById("heat-top-sel").value);
       const rk = rkMap[mKey] || "r_lq";
       const tierCol = topN <= 20 ? "#dc2626" : topN <= 50 ? "#d97706" : "#2563eb";
-
       const toScreen = (px, py) => [w / 2 + (px - heatState.cx) * heatState.scale, h / 2 + (py - heatState.cy) * heatState.scale];
 
-      // Сетка 100 м
       const gPx = 100 * heatState.scale;
       if (gPx >= 8) {
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 1;
-        const leftW = heatState.cx - w / (2 * heatState.scale);
-        const topW = heatState.cy - h / (2 * heatState.scale);
-        const startX = Math.floor(leftW / 100) * 100;
-        const startY = Math.floor(topW / 100) * 100;
-        for (let gx = startX; gx < leftW + w / heatState.scale; gx += 100) {
-          const sx = toScreen(gx, 0)[0];
-          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+        ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+        const leftW = heatState.cx - w / (2 * heatState.scale), topW = heatState.cy - h / (2 * heatState.scale);
+        for (let gx = Math.floor(leftW / 100) * 100; gx < leftW + w / heatState.scale; gx += 100) {
+          const sx = toScreen(gx, 0)[0]; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
         }
-        for (let gy = startY; gy < topW + h / heatState.scale; gy += 100) {
-          const sy = toScreen(0, gy)[1];
-          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+        for (let gy = Math.floor(topW / 100) * 100; gy < topW + h / heatState.scale; gy += 100) {
+          const sy = toScreen(0, gy)[1]; ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
         }
       }
 
-      // Отрисовка трубопроводов
       const lines = heatData.lines || [];
       const hiLines = [];
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
       for (const l of lines) {
         const rank = l[rk] || l.r_lq || 99999;
         const isHi = topN > 0 && rank > 0 && rank <= topN;
@@ -1060,36 +1070,25 @@
         ctx.strokeStyle = topN ? "rgba(100,116,139,0.42)" : "#33657d";
         ctx.lineWidth = topN ? 1.1 : 1.5;
         ctx.beginPath();
-        l.pts.forEach(([px, py], i) => {
-          const [sx, sy] = toScreen(px, py);
-          i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
-        });
+        l.pts.forEach(([px, py], i) => { const [sx, sy] = toScreen(px, py); i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy); });
         ctx.stroke();
       }
       for (const l of hiLines) {
         ctx.strokeStyle = l.id === heatState.hover ? "#0891b2" : tierCol;
         ctx.lineWidth = l.id === heatState.hover ? 5.5 : 3.2;
         ctx.beginPath();
-        l.pts.forEach(([px, py], i) => {
-          const [sx, sy] = toScreen(px, py);
-          i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
-        });
+        l.pts.forEach(([px, py], i) => { const [sx, sy] = toScreen(px, py); i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy); });
         ctx.stroke();
       }
 
-      // Таблица участков под картой
       const tbRk = { LSTM_quarterly: "lstm_q_rank", LSTM_annual: "lstm_y_rank", GB_quarterly: "gb_q_rank", GB_annual: "gb_y_rank", algorithm: "alg_rank" }[mKey];
       const sk = skMap[mKey] || "s_lq";
       const rows = [...(heatData.top_table || [])].sort((a, b) => (a[tbRk] || 9999) - (b[tbRk] || 9999)).slice(0, topN > 0 ? topN : 25);
       document.getElementById("heat-tbody").innerHTML = rows.map(r =>
         `<tr onclick="focusHeatSys('${r.sys_id}')" style="cursor:pointer;">
-          <td><b>#${r[tbRk] ?? r.rank}</b></td>
-          <td><b>${r.sys_id}</b></td>
-          <td>${r.section_id}</td>
-          <td>${Number(r[sk] ?? r.score).toFixed(2)}%</td>
-          <td>${r.length ?? "—"}</td>
-          <td>${r.d ?? "—"} / ${r.rd ?? "—"}</td>
-          <td>${r.events ?? 0}</td>
+          <td><b>#${r[tbRk] ?? r.rank}</b></td><td><b>${r.sys_id}</b></td><td>${r.section_id}</td>
+          <td>${Number(r[sk] ?? r.score).toFixed(2)}%</td><td>${r.length ?? "—"}</td>
+          <td>${r.d ?? "—"} / ${r.rd ?? "—"}</td><td>${r.events ?? 0}</td>
         </tr>`
       ).join("");
     }
@@ -1116,9 +1115,7 @@
           heatState.cx -= (e.clientX - heatState.lx) / heatState.scale;
           heatState.cy -= (e.clientY - heatState.ly) / heatState.scale;
           heatState.lx = e.clientX; heatState.ly = e.clientY;
-          tip.style.display = "none";
-          drawHeatMap();
-          return;
+          tip.style.display = "none"; drawHeatMap(); return;
         }
         if (!heatData) return;
         const r = c.getBoundingClientRect();
@@ -1132,14 +1129,12 @@
           if (d < bestD) { bestD = d; best = l; }
         }
         if (best) {
-          heatState.hover = best.id;
-          tip.style.display = "block";
+          heatState.hover = best.id; tip.style.display = "block";
           tip.style.left = Math.min(c.width - 250, Math.max(10, e.clientX - r.left + 12)) + "px";
           tip.style.top = Math.min(c.height - 110, Math.max(10, e.clientY - r.top + 12)) + "px";
           tip.innerHTML = `<b>${best.id}</b> · Секция ${best.sec}<br>Длина: ${best.l ?? "—"} м · D=${best.d ?? "—"}/${best.rd ?? "—"} мм<br>Год: ${best.yr ?? "—"} · Событий: ${best.ev ?? 0}<br>LSTM-Кв: #${best.r_lq} · Бустинг-Год: #${best.r_gy}`;
         } else {
-          heatState.hover = null;
-          tip.style.display = "none";
+          heatState.hover = null; tip.style.display = "none";
         }
       });
     }
@@ -1160,36 +1155,36 @@
 
       const c1 = document.getElementById("canvas-models-auc");
       if (c1 && c1.offsetParent) {
-        const w = c1.clientWidth || 540, h = 230;
+        const w = c1.clientWidth || 540, h = 225;
         c1.width = w; c1.height = h;
         const ctx = c1.getContext("2d");
         ctx.clearRect(0, 0, w, h);
         const colW = (w - 30) / items.length;
         items.forEach((m, i) => {
           const x = 18 + i * colW;
-          const hAuc = Math.max(8, ((m.auc - 0.4) / 0.6) * 150);
-          const hP1 = Math.max(8, (m.p100) * 150);
+          const hAuc = Math.max(8, ((m.auc - 0.4) / 0.6) * 145);
+          const hP1 = Math.max(8, (m.p100) * 145);
           ctx.fillStyle = m.col;
-          ctx.beginPath(); ctx.roundRect(x + 4, 185 - hAuc, Math.max(12, colW * 0.34), hAuc, 3); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(x + 4, 180 - hAuc, Math.max(12, colW * 0.34), hAuc, 3); ctx.fill();
           ctx.fillStyle = "rgba(255,255,255,0.28)";
-          ctx.beginPath(); ctx.roundRect(x + 6 + Math.max(12, colW * 0.34), 185 - hP1, Math.max(10, colW * 0.28), hP1, 3); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(x + 6 + Math.max(12, colW * 0.34), 180 - hP1, Math.max(10, colW * 0.28), hP1, 3); ctx.fill();
           ctx.fillStyle = "#fff"; ctx.font = "bold 10.5px system-ui";
-          ctx.fillText(m.auc.toFixed(3), x + 2, 180 - hAuc);
+          ctx.fillText(m.auc.toFixed(3), x + 2, 175 - hAuc);
           ctx.fillStyle = "#cbd5e1"; ctx.font = "10.5px system-ui";
-          ctx.fillText(m.name, x + 2, 206);
+          ctx.fillText(m.name, x + 2, 200);
         });
         ctx.fillStyle = "#93a6c4"; ctx.font = "11px system-ui";
-        ctx.fillText("Цветной столбик: ROC-AUC · Серый столбик рядом: Precision@100", 18, 224);
+        ctx.fillText("Цветной столбик: ROC-AUC · Серый рядом: Precision@100", 18, 219);
       }
 
       const c2 = document.getElementById("canvas-models-brier");
       if (c2 && c2.offsetParent) {
-        const w = c2.clientWidth || 540, h = 200;
+        const w = c2.clientWidth || 540, h = 225;
         c2.width = w; c2.height = h;
         const ctx = c2.getContext("2d");
         ctx.clearRect(0, 0, w, h);
         const maxB = 0.17;
-        const baseConstY = 160 - (0.1507 / maxB) * 130;
+        const baseConstY = 180 - (0.1507 / maxB) * 145;
         ctx.strokeStyle = "#ef4444"; ctx.setLineDash([5, 4]);
         ctx.beginPath(); ctx.moveTo(15, baseConstY); ctx.lineTo(w - 15, baseConstY); ctx.stroke();
         ctx.setLineDash([]);
@@ -1199,13 +1194,13 @@
         const colW = (w - 30) / items.length;
         items.forEach((m, i) => {
           const x = 18 + i * colW;
-          const bh = Math.max(6, (m.brier / maxB) * 130);
+          const bh = Math.max(6, (m.brier / maxB) * 145);
           ctx.fillStyle = m.col;
-          ctx.beginPath(); ctx.roundRect(x + 8, 160 - bh, Math.max(16, colW * 0.48), bh, 3); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(x + 8, 180 - bh, Math.max(16, colW * 0.48), bh, 3); ctx.fill();
           ctx.fillStyle = "#fff"; ctx.font = "bold 10.5px system-ui";
-          ctx.fillText(m.brier.toFixed(4), x + 4, 155 - bh);
+          ctx.fillText(m.brier.toFixed(4), x + 4, 175 - bh);
           ctx.fillStyle = "#cbd5e1"; ctx.font = "10.5px system-ui";
-          ctx.fillText(m.name, x + 4, 182);
+          ctx.fillText(m.name, x + 4, 200);
         });
       }
     }
@@ -1253,14 +1248,9 @@
         const cls = isEm ? "emerg-row" : (isHi ? "highlight-row" : "");
         const badge = isEm ? `<span class="badge b-emerg">АВАРИЯ #1</span>` : `<span class="badge b-plan">Плановый</span>`;
         return `<tr class="${cls}">
-          <td><b>#${item.rank}</b></td>
-          <td><b>${item.sys_id}</b></td>
-          <td>${badge}</td>
-          <td>${item.risk_score_3m.toFixed(4)}</td>
-          <td>${item.risk_score_12m.toFixed(4)}</td>
-          <td>${item.min_thickness_ratio.toFixed(3)}</td>
-          <td>${item.latest_leak_detected ? "ДА" : "нет"}</td>
-          <td><code>${item.feature_source}</code></td>
+          <td><b>#${item.rank}</b></td><td><b>${item.sys_id}</b></td><td>${badge}</td>
+          <td>${item.risk_score_3m.toFixed(4)}</td><td>${item.risk_score_12m.toFixed(4)}</td>
+          <td>${item.latest_leak_detected ? "ДА" : "нет"}</td><td><code>${item.feature_source}</code></td>
         </tr>`;
       }).join("");
     }
@@ -1286,16 +1276,11 @@
       const utb = document.getElementById("inp-utb").value;
       const temp = document.getElementById("inp-temp").value;
       const fd = new FormData();
-      fd.append("file_name", fname);
-      fd.append("sys_id", "GK-SYS-001417");
-      fd.append("ut_a_mm", uta);
-      fd.append("ut_b_mm", utb);
-      fd.append("water_temp_c", temp);
+      fd.append("file_name", fname); fd.append("sys_id", "GK-SYS-001417");
+      fd.append("ut_a_mm", uta); fd.append("ut_b_mm", utb); fd.append("water_temp_c", temp);
 
       const r = await fetch("/api/v1/demo/inspect-sample-wav", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${tokens.engineer}` },
-        body: fd
+        method: "POST", headers: { "Authorization": `Bearer ${tokens.engineer}` }, body: fd
       });
       if (!r.ok) return;
       lastWavPayload = await r.json();
@@ -1307,12 +1292,9 @@
       if (!inp.files || !inp.files.length) return;
       await ensureTokens();
       const fd = new FormData();
-      fd.append("file", inp.files[0]);
-      fd.append("element_id", "CUSTOM-WAV");
+      fd.append("file", inp.files[0]); fd.append("element_id", "CUSTOM-WAV");
       const r = await fetch("/api/v1/verify/wav", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${tokens.engineer}` },
-        body: fd
+        method: "POST", headers: { "Authorization": `Bearer ${tokens.engineer}` }, body: fd
       });
       const qa = await r.json();
       const ok = qa.qa_status === "PASS" || qa.qa_status === "INCOHERENT";
@@ -1329,20 +1311,17 @@
       if (d.blocked) {
         banner.innerHTML = `<div class="step-box emerg">
           <span class="badge b-emerg">ЗАБЛОКИРОВАНО ШЛЮЗОМ QA ДО НЕЙРОСЕТЕЙ: ${qa.qa_status}</span>
-          <div style="margin-top:6px;">Причина отклонения: <b>${(qa.warnings || []).join(", ")}</b> · Перегрузка АЦП (клиппинг): <b>${(qa.overload_fraction * 100).toFixed(2)}%</b> · Полоса когерентности: <b>${qa.coherence_bandwidth_hz} Гц</b> · Вероятность спуфинга (IF+RF): <b>${(qa.spoof_probability * 100).toFixed(1)}%</b></div>
+          <div style="margin-top:6px;">Причина отклонения: <b>${(qa.warnings || []).join(", ")}</b> · Перегрузка АЦП: <b>${(qa.overload_fraction * 100).toFixed(2)}%</b> · Когерентность: <b>${qa.coherence_bandwidth_hz} Гц</b> · Спуфинг (IF+RF): <b>${(qa.spoof_probability * 100).toFixed(1)}%</b></div>
         </div>`;
       } else {
         banner.innerHTML = `<div class="step-box done">
           <span class="badge b-ok">ШЛЮЗ QA ПРОЙДЕН: ${qa.qa_status}</span>
-          <div style="margin-top:6px;">Полоса когерентности каналов: <b>${qa.coherence_bandwidth_hz} Гц</b> · Клиппинг АЦП: <b>${(qa.overload_fraction * 100).toFixed(2)}%</b> · Спуфинг-риск: <b>${(qa.spoof_probability * 100).toFixed(1)}%</b> · ТДОА: <b>${qa.is_valid_for_localization ? "разрешён" : "отключён (некогерентный сигнал)"}</b></div>
+          <div style="margin-top:6px;">Полоса когерентности: <b>${qa.coherence_bandwidth_hz} Гц</b> · Клиппинг АЦП: <b>${(qa.overload_fraction * 100).toFixed(2)}%</b> · Спуфинг-риск: <b>${(qa.spoof_probability * 100).toFixed(1)}%</b> · ТДОА: <b>${qa.is_valid_for_localization ? "разрешён" : "отключён (некогерентный сигнал)"}</b></div>
         </div>`;
       }
 
-      if (d.signal_viz) {
-        drawWaveformAndSpectrum(d.signal_viz);
-      }
+      if (d.signal_viz) drawWaveformAndSpectrum(d.signal_viz);
 
-      // Вкладка 5: Locate (1D + 2D + Fusion + Twin + TDOA)
       if (d.blocked || !d.locate) {
         document.getElementById("locate-blocked-msg").innerHTML = `<div class="step-box emerg">Модуль <b>Locate</b> не запущен: входной сигнал отклонён шлюзом QA (${qa.qa_status}).</div>`;
         renderProbBars("bars-1d", null); renderProbBars("bars-2d", null); renderProbBars("bars-ens", null);
@@ -1367,29 +1346,24 @@
 
       if (d.signal_viz) drawLocateVisuals(d.signal_viz, loc);
       renderPipeTwinSvg(loc);
-
-      // Вкладка 6: Diagnose ГОСТ 32388
       if (d.diagnose) renderDiagnoseSection(d.diagnose);
     }
 
     function drawWaveformAndSpectrum(v) {
       const cw = document.getElementById("canvas-waveform");
       if (cw && cw.offsetParent) {
-        const w = cw.clientWidth || 520, h = 230;
+        const w = cw.clientWidth || 520, h = 220;
         cw.width = w; cw.height = h;
         const ctx = cw.getContext("2d");
         ctx.clearRect(0, 0, w, h);
         const mid = h / 2, amp = h * 0.42;
-        const clipYTop = mid - 0.99 * amp, clipYBot = mid + 0.99 * amp;
         ctx.strokeStyle = "rgba(239,68,68,0.45)"; ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(0, clipYTop); ctx.lineTo(w, clipYTop); ctx.moveTo(0, clipYBot); ctx.lineTo(w, clipYBot); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, mid - 0.99 * amp); ctx.lineTo(w, mid - 0.99 * amp); ctx.moveTo(0, mid + 0.99 * amp); ctx.lineTo(w, mid + 0.99 * amp); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.strokeStyle = "#334155";
-        ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
+        ctx.strokeStyle = "#334155"; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
 
         const drawArr = (arr, col) => {
-          ctx.strokeStyle = col; ctx.lineWidth = 1.4;
-          ctx.beginPath();
+          ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath();
           arr.forEach((val, i) => {
             const x = (i / Math.max(1, arr.length - 1)) * w;
             const y = mid - Math.max(-1.05, Math.min(1.05, val)) * amp;
@@ -1403,30 +1377,24 @@
 
       const cs = document.getElementById("canvas-spectrum");
       if (cs && cs.offsetParent) {
-        const w = cs.clientWidth || 520, h = 230;
+        const w = cs.clientWidth || 520, h = 220;
         cs.width = w; cs.height = h;
         const ctx = cs.getContext("2d");
         ctx.clearRect(0, 0, w, h);
         const freqs = v.freq_hz, psd = v.spectrum_db, coh = v.coherence;
         const maxDb = Math.max(...psd, -10), minDb = Math.min(...psd, maxDb - 65);
-        // Полоса волновода 200..4000 Гц
         ctx.fillStyle = "rgba(56,189,248,0.06)";
         ctx.fillRect((200 / 8000) * w, 10, ((4000 - 200) / 8000) * w, h - 34);
 
-        // Спектр БПФ (дБ)
-        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8;
-        ctx.beginPath();
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8; ctx.beginPath();
         freqs.forEach((f, i) => {
           const x = (f / 8000) * (w - 20) + 10;
-          const norm = (psd[i] - minDb) / Math.max(1, maxDb - minDb);
-          const y = (h - 28) - norm * (h - 46);
+          const y = (h - 28) - ((psd[i] - minDb) / Math.max(1, maxDb - minDb)) * (h - 46);
           i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         });
         ctx.stroke();
 
-        // Когерентность Уэлча (0..1)
-        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 1.8;
-        ctx.beginPath();
+        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 1.8; ctx.beginPath();
         freqs.forEach((f, i) => {
           const x = (f / 8000) * (w - 20) + 10;
           const y = (h - 28) - coh[i] * (h - 46);
@@ -1439,15 +1407,13 @@
     }
 
     function drawLocateVisuals(v, loc) {
-      // Мини-волна для 1D-CNN
       const c1 = document.getElementById("canvas-locate-1d");
       if (c1 && c1.offsetParent) {
-        const w = c1.clientWidth || 320, h = 110;
+        const w = c1.clientWidth || 320, h = 105;
         c1.width = w; c1.height = h;
         const ctx = c1.getContext("2d");
         ctx.clearRect(0, 0, w, h);
-        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.3;
-        ctx.beginPath();
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.3; ctx.beginPath();
         v.waveform_ch0.forEach((val, i) => {
           const x = (i / Math.max(1, v.waveform_ch0.length - 1)) * w;
           const y = h / 2 - val * (h * 0.44);
@@ -1456,40 +1422,31 @@
         ctx.stroke();
       }
 
-      // Тепловая спектрограмма [32 x 48] для 2D-CNN
       const c2 = document.getElementById("canvas-spec-2d");
       if (c2 && c2.offsetParent) {
-        const w = c2.clientWidth || 320, h = 110;
+        const w = c2.clientWidth || 320, h = 105;
         c2.width = w; c2.height = h;
         const ctx = c2.getContext("2d");
         const grid = v.spectrogram_32x48;
-        const rows = grid.length, cols = grid[0].length;
-        const cw = w / cols, ch = h / rows;
+        const rows = grid.length, cols = grid[0].length, cw = w / cols, ch = h / rows;
         for (let r = 0; r < rows; r++) {
           for (let col = 0; col < cols; col++) {
             const val = grid[rows - 1 - r][col];
-            const red = Math.round(Math.min(255, val * 340));
-            const grn = Math.round(Math.max(0, Math.min(255, (val - 0.35) * 320)));
-            const blu = Math.round(Math.max(30, 140 - val * 120));
-            ctx.fillStyle = `rgb(${red},${grn},${blu})`;
+            ctx.fillStyle = `rgb(${Math.round(Math.min(255, val * 340))},${Math.round(Math.max(0, Math.min(255, (val - 0.35) * 320)))},${Math.round(Math.max(30, 140 - val * 120))})`;
             ctx.fillRect(col * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
           }
         }
       }
 
-      // Кривая корреляции ТДОА
       const ct = document.getElementById("canvas-tdoa");
       if (ct && ct.offsetParent) {
         const w = ct.clientWidth || 500, h = 165;
         ct.width = w; ct.height = h;
         const ctx = ct.getContext("2d");
         ctx.clearRect(0, 0, w, h);
-        const lags = v.tdoa_lags_ms, corr = v.tdoa_corr;
-        const mid = h * 0.55;
-        ctx.strokeStyle = "#334155";
-        ctx.beginPath(); ctx.moveTo(10, mid); ctx.lineTo(w - 10, mid); ctx.stroke();
-        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8;
-        ctx.beginPath();
+        const corr = v.tdoa_corr, mid = h * 0.55;
+        ctx.strokeStyle = "#334155"; ctx.beginPath(); ctx.moveTo(10, mid); ctx.lineTo(w - 10, mid); ctx.stroke();
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8; ctx.beginPath();
         corr.forEach((cv, i) => {
           const x = 14 + (i / Math.max(1, corr.length - 1)) * (w - 28);
           const y = mid - cv * (h * 0.42);
@@ -1497,17 +1454,14 @@
         });
         ctx.stroke();
         const tdoa = loc.tdoa || {};
-        document.getElementById("tdoa-meta").textContent = tdoa.leak_x_m !== null
-          ? `Δt = ${tdoa.tau_ms} мс · z-score = ${tdoa.z_score}`
-          : "Нет когерентного пика";
+        document.getElementById("tdoa-meta").textContent = tdoa.leak_x_m !== null ? `Δt = ${tdoa.tau_ms} мс · z-score = ${tdoa.z_score}` : "Нет когерентного пика";
       }
     }
 
     function renderPipeTwinSvg(loc) {
       const uta = document.getElementById("inp-uta").value;
       const utb = document.getElementById("inp-utb").value;
-      const tdoa = loc.tdoa || {};
-      const leakX = tdoa.leak_x_m;
+      const tdoa = loc.tdoa || {}, leakX = tdoa.leak_x_m;
       document.getElementById("twin-meta").textContent = `${loc.sys_id} · L = ${loc.pipe_length_m} м · c_K = ${loc.korteweg_speed_mps} м/с`;
       if (leakX === null || leakX === undefined) {
         document.getElementById("pipe-twin-svg").innerHTML = `<div class="step-box" style="margin-top:10px;">Для некогерентного сигнала координата ТДОА отключена (доступна только классификация).</div>`;
@@ -1535,20 +1489,18 @@
       const hNom = Number(diag.nominal_thickness_mm || 7.0);
       const hMin = Number(diag.min_thickness_mm || 3.74);
       const hCrit = Number(diag.critical_thickness_gost_mm || 2.69);
-      const wMax = 480;
-      const wMin = Math.max(10, Math.min(wMax, (hMin / hNom) * wMax));
-      const xCrit = Math.max(10, Math.min(wMax, (hCrit / hNom) * wMax));
+      const wMax = 480, wMin = Math.max(10, Math.min(wMax, (hMin / hNom) * wMax)), xCrit = Math.max(10, Math.min(wMax, (hCrit / hNom) * wMax));
 
       document.getElementById("diagnose-svg-box").innerHTML = `
         <div class="vis-title"><span>Чертёж разреза стенки трубы по ГОСТ 32388-2013</span><span>Режим: <b>${diag.mode}</b></span></div>
-        <svg width="100%" height="115" viewBox="0 0 520 115">
+        <svg width="100%" height="112" viewBox="0 0 520 112">
           <rect x="20" y="32" width="${wMax}" height="34" rx="6" fill="rgba(239,68,68,0.18)" stroke="#475569" stroke-dasharray="4,3"/>
-          <rect x="20" y="32" width="${wMin}" height="34" rx="6" fill="linear-gradient(90deg,#0284c7,#38bdf8)" style="fill:#0284c7;"/>
+          <rect x="20" y="32" width="${wMin}" height="34" rx="6" style="fill:#0284c7;"/>
           <line x1="${20 + xCrit}" y1="18" x2="${20 + xCrit}" y2="82" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="5,3"/>
           <text x="${20 + xCrit}" y="13" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">ГОСТ отбр. ${hCrit} мм</text>
           <text x="24" y="54" fill="#fff" font-size="12" font-weight="700">Остаток металла: ${hMin} мм</text>
           <text x="${20 + wMax}" y="86" fill="#93a6c4" font-size="11" text-anchor="end">Номинал паспорта: ${hNom} мм</text>
-          <text x="20" y="103" fill="#86efac" font-size="11.5">Запас над порогом ГОСТ: +${(hMin - hCrit).toFixed(2)} мм</text>
+          <text x="20" y="102" fill="#86efac" font-size="11.5">Запас над порогом ГОСТ: +${(hMin - hCrit).toFixed(2)} мм</text>
         </svg>`;
 
       document.getElementById("diagnose-kv-box").innerHTML = `
@@ -1566,29 +1518,22 @@
     function drawMonitorChart(currentDb) {
       const c = document.getElementById("canvas-monitor");
       if (!c || !c.offsetParent) return;
-      const w = c.clientWidth || 500, h = 170;
+      const w = c.clientWidth || 500, h = 165;
       c.width = w; c.height = h;
       const ctx = c.getContext("2d");
       ctx.clearRect(0, 0, w, h);
       const base = [45, 42, 39.2, 38.4, 38.6, 40.5, 44, 48, 51, 50, 49, 47];
-      const nightVal = currentDb;
-      const cur = [46, 44, nightVal - 0.3, nightVal, nightVal - 0.2, 43.5, 46, 49.5, 52, 51, 50, 48.5];
+      const cur = [46, 44, currentDb - 0.3, currentDb, currentDb - 0.2, 43.5, 46, 49.5, 52, 51, 50, 48.5];
       const mapY = db => (h - 26) - ((db - 34) / 24) * (h - 42);
       const drawSeries = (arr, col, dashed) => {
-        ctx.strokeStyle = col; ctx.lineWidth = 2;
-        ctx.setLineDash(dashed ? [4, 4] : []);
-        ctx.beginPath();
-        arr.forEach((v, i) => {
-          const x = 18 + (i / (arr.length - 1)) * (w - 36);
-          const y = mapY(v);
-          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        });
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dashed ? [4, 4] : []); ctx.beginPath();
+        arr.forEach((v, i) => { const x = 18 + (i / (arr.length - 1)) * (w - 36); const y = mapY(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
         ctx.stroke(); ctx.setLineDash([]);
       };
       ctx.fillStyle = "rgba(56,189,248,0.08)";
       ctx.fillRect(18 + (1.7 / 11) * (w - 36), 8, (2.6 / 11) * (w - 36), h - 34);
       drawSeries(base, "#64748b", true);
-      drawSeries(cur, nightVal - 38.4 >= 4.0 ? "#ef4444" : "#22c55e", false);
+      drawSeries(cur, currentDb - 38.4 >= 4.0 ? "#ef4444" : "#22c55e", false);
       ctx.fillStyle = "#93a6c4"; ctx.font = "11px system-ui";
       ctx.fillText("00:00", 16, h - 6); ctx.fillText("03:00 (ночное окно)", w * 0.22, h - 6); ctx.fillText("12:00", w * 0.55, h - 6); ctx.fillText("22:00", w - 42, h - 6);
     }
@@ -1599,17 +1544,10 @@
       const r = await fetch("/api/v1/monitor/loggers", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
-        body: JSON.stringify({
-          telemetry_id: "TEL-MON-" + Date.now(),
-          sys_id: "GK-SYS-001417",
-          observed_at: "2024-09-05 03:00:00",
-          night_min_noise_db: val,
-          baseline_noise_db: 38.4
-        })
+        body: JSON.stringify({ telemetry_id: "TEL-MON-" + Date.now(), sys_id: "GK-SYS-001417", observed_at: "2024-09-05 03:00:00", night_min_noise_db: val, baseline_noise_db: 38.4 })
       });
       if (!r.ok) return;
-      const d = await r.json();
-      const tr = d.trend_assessment;
+      const d = await r.json(), tr = d.trend_assessment;
       document.getElementById("monitor-kafka-badge").textContent = `${d.kafka_backend} · ${tr.status}`;
       document.getElementById("monitor-status-box").innerHTML = `
         <div class="step-box ${tr.alert ? "emerg" : "done"}">
@@ -1619,19 +1557,14 @@
     }
 
     async function runClosedLoopDemo() {
-      const btn = document.getElementById("btn-run-loop");
-      const stepsEl = document.getElementById("loop-steps");
-      const chartBox = document.getElementById("loop-chart-box");
+      const btn = document.getElementById("btn-run-loop"), stepsEl = document.getElementById("loop-steps"), chartBox = document.getElementById("loop-chart-box");
       btn.disabled = true;
       stepsEl.innerHTML = `<div class="step-box">Выполняется живая цепочка 5 этапов через PostgreSQL 16 + Redis 7 + Apache Kafka 3.8...</div>`;
-
       try {
         await ensureTokens();
         await switchModel("predict_v1_2023");
-
         const rbacRes = await fetch("/api/v1/predict/risk", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2024-09-01" })
         });
         const s1 = (await (await fetch("/api/v1/predict/top-k?as_of_date=2024-09-01&k=10&highlight_sys_id=GK-SYS-001417&use_online_overlay=false", {
@@ -1639,22 +1572,19 @@
         })).json()).highlighted_section;
 
         const fd = new FormData();
-        fd.append("file_name", "demo_gk_001417_leak.wav");
-        fd.append("sys_id", "GK-SYS-001417");
+        fd.append("file_name", "demo_gk_001417_leak.wav"); fd.append("sys_id", "GK-SYS-001417");
         fd.append("ut_a_mm", "4.2"); fd.append("ut_b_mm", "4.5"); fd.append("water_temp_c", "95.0");
         const wavD = await (await fetch("/api/v1/demo/inspect-sample-wav", {
           method: "POST", headers: { "Authorization": `Bearer ${tokens.engineer}` }, body: fd
         })).json();
 
         const monD = await (await fetch("/api/v1/monitor/loggers", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({ telemetry_id: "TEL-UI-" + Date.now(), sys_id: "GK-SYS-001417", observed_at: "2024-09-05 03:00:00", night_min_noise_db: 47.2, baseline_noise_db: 38.4 })
         })).json();
 
         await fetch("/api/v1/inspections", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({
             inspection_id: "INSP-LOOP-1417-01", sys_id: "GK-SYS-001417", measured_at: "2024-09-05 11:30:00",
             module: "Locate", ut_a_mm: 4.2, ut_b_mm: 4.5, min_thickness_mm: wavD.diagnose.min_thickness_mm,
@@ -1665,8 +1595,7 @@
         });
 
         const s3Risk = await (await fetch("/api/v1/predict/risk", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
           body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2024-09-06", scoring_mode: "online_rescore", use_online_store: true })
         })).json();
         const s3 = (await (await fetch("/api/v1/predict/top-k?as_of_date=2024-09-06&k=15&highlight_sys_id=GK-SYS-001417&use_online_overlay=true", {
@@ -1674,8 +1603,7 @@
         })).json()).highlighted_section;
 
         await fetch("/api/v1/inspections", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({
             inspection_id: "INSP-LOOP-1417-02-REPAIRED", sys_id: "GK-SYS-001417", measured_at: "2024-09-10 17:00:00",
             module: "Diagnose", ut_a_mm: 7.0, ut_b_mm: 7.0, min_thickness_mm: 7.0,
@@ -1691,11 +1619,10 @@
 
         await switchModel("predict_v2_2024_closed_loop");
         const s5Risk = await (await fetch("/api/v1/predict/risk", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
           body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2025-01-01", scoring_mode: "batch_v2", use_online_store: false })
         })).json();
-        await loadTopK("2024-09-11");
+        await Promise.all([loadTopK("2024-09-11"), loadEtlOverview()]);
 
         const bars = [
           { lbl: "1. До выезда (01.09)", p3: s1.risk_score_3m, p12: s1.risk_score_12m, rk: `#${s1.rank}` },
@@ -1707,8 +1634,7 @@
         chartBox.innerHTML = `<div class="vis-title"><span>Динамика вероятности отказа GK-SYS-001417</span><span>Оранжевый — 3 мес. · Голубой — 12 мес.</span></div>
           <svg width="100%" height="145" viewBox="0 0 600 145">
             ${bars.map((b, i) => {
-              const x = 35 + i * 145;
-              const h3 = Math.max(4, b.p3 * 90), h12 = Math.max(4, b.p12 * 90);
+              const x = 35 + i * 145, h3 = Math.max(4, b.p3 * 90), h12 = Math.max(4, b.p12 * 90);
               return `<g>
                 <text x="${x + 38}" y="15" fill="#e2e8f0" font-size="11.5" font-weight="700" text-anchor="middle">${b.rk}</text>
                 <rect x="${x + 10}" y="${112 - h3}" width="26" height="${h3}" rx="4" fill="#f97316"/>
