@@ -1,0 +1,30 @@
+# Bytecode & environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Runtime SQLite & local state
+var/
+*.db
+*.sqlite
+*.sqlite3
+.env
+
+# Testing, coverage & training logs
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+catboost_info/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Raw drop zone (keep folder structure only)
+data/raw/*
+!data/raw/.gitkeep
