@@ -1,0 +1,73 @@
+"""Модульные тесты WebScraping метеоархива, отсутствия утечки будущего и последовательностей LSTM."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+from sqlalchemy import text
+
+from src.config import SAMPLES_DIR
+from src.data.weather_scraper import scrape_regional_weather
+from src.etl_pipeline import compute_features_dataframe, ensure_schema, get_db_engine, run_full_etl
+from src.models.predict_lstm import SEQ_FEATURE_COLS, build_historical_sequences
+
+
+def test_weather_scraper_parses_html_zones_with_spatial_variance():
+    df_clim = scrape_regional_weather(fallback_html_path=SAMPLES_DIR / "meteo_archive_snapshot.html")
+    assert len(df_clim) >= 500
+    assert df_clim["climate_zone"].nunique() == 6
+    # Внутри одного месяца циклы замерзания и глубина промерзания различаются между гидрогеологическими зонами
+    jan = df_clim[df_clim["year_month"] == "2024-01"]
+    assert float(jan["soil_frost_depth_cm"].std()) > 5.0
+
+
+def test_point_in_time_no_future_leakage_and_lstm_sequences(tmp_path: Path):
+    db_url = f"sqlite:///{(tmp_path / 'pit_check.db').as_posix()}"
+    summary = run_full_etl(db_url)
+    assert summary["clean_pipes"] == 6000
+    # В сыром CSV было 6024 строки (24 дубликата снято в Cleaned Layer!)
+    assert summary["raw_pipes_csv_rows"] > summary["clean_pipes"]
+
+    engine = get_db_engine(db_url)
+    ensure_schema(engine)
+
+    # Срез на 2024-09-01
+    f_before = compute_features_dataframe(engine, "2024-09-01")
+    row_before = f_before[f_before["sys_id"] == "GK-SYS-001417"].iloc[0]
+
+    # Вставляем событие И инспекцию строго В БУДУЩЕМ относительно 2024-09-01 (например, 2024-11-15)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO clean_events (event_id, sys_id, event_date, event_class, data_origin) "
+                "VALUES ('EVT-FUTURE-999', 'GK-SYS-001417', '2024-11-15 10:00:00', 'fistula_leak', 'test')"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO clean_inspections (inspection_id, sys_id, measured_at, recorded_at, module, "
+                "min_thickness_mm, leak_detected, leak_confidence, night_noise_delta_db, engineer_status, data_origin) "
+                "VALUES ('INSP-FUTURE-999', 'GK-SYS-001417', '2024-11-16 12:00:00', '2024-11-16 13:00:00', "
+                "'Locate', 2.1, 1, 0.99, 12.0, 'leak', 'test')"
+            )
+        )
+
+    f_after = compute_features_dataframe(engine, "2024-09-01")
+    row_after = f_after[f_after["sys_id"] == "GK-SYS-001417"].iloc[0]
+
+    # Признаки X на 2024-09-01 обязаны остаться АБСОЛЮТНО ИДЕНТИЧНЫМИ (нулевая утечка будущего!)
+    assert int(row_before["events_total_hist"]) == int(row_after["events_total_hist"])
+    assert int(row_before["latest_leak_detected"]) == int(row_after["latest_leak_detected"])
+    assert float(row_before["min_thickness_ratio"]) == float(row_after["min_thickness_ratio"])
+    # При этом у зонального климата на срезе ненулевая дисперсия
+    assert float(f_after["zone_freeze_cycles_12m"].std()) > 1.0
+
+    # Проверка построения реальных 4-шаговых последовательностей LSTM по прошлым срезам
+    hist_all = pd.read_sql_table("feat_predict_dataset", engine)
+    sub_2024 = hist_all[(hist_all["as_of_date"] == "2024-01-01") & (hist_all["sys_id"] == "GK-SYS-001417")]
+    seq = build_historical_sequences(sub_2024, hist_all, seq_len=4)
+    assert seq.shape == (1, 4, len(SEQ_FEATURE_COLS))
+    # Ранний шаг (2021) и поздний шаг (2024) отличаются за счёт реальной истории накопленных событий и износа
+    assert not (seq[0, 0, :] == seq[0, 3, :]).all()
+    engine.dispose()
