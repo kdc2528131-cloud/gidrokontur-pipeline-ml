@@ -24,7 +24,9 @@ import numpy as np
 import pandas as pd
 import torch
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from scipy import signal
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
@@ -46,7 +48,7 @@ from api.schemas import (
     WavVerifyResponse,
 )
 from api.security import create_access_token, get_demo_password, require_roles
-from src.config import MODELS_DIR, WAV_SAMPLES_DIR, get_settings
+from src.config import MODELS_DIR, SAMPLES_DIR, WAV_SAMPLES_DIR, get_settings
 from src.etl_pipeline import ensure_schema, get_db_engine, run_full_etl
 from src.feature_store.offline_store import OfflineFeatureStore
 from src.feature_store.online_store import OnlineFeatureStore
@@ -381,6 +383,82 @@ app = FastAPI(
     ),
 )
 
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def _build_signal_viz(
+    audio: np.ndarray, sr: int, pipe_length_m: float = 120.0, wave_speed_mps: float = 1300.0
+) -> dict[str, Any]:
+    """Формирует компактные массивы осциллограммы, спектра БПФ, когерентности Уэлча, 2D-карты и ТДОА для графиков в браузере."""
+    x = np.asarray(audio, dtype=np.float64)
+    ch0 = x[:, 0] if x.ndim == 2 else x
+    ch1 = x[:, 1] if (x.ndim == 2 and x.shape[1] >= 2) else ch0
+
+    # Осциллограмма с сохранением пиков перегрузки АЦП (240 бинов)
+    n_bins = 240
+    step = max(1, len(ch0) // n_bins)
+    t_ms: list[float] = []
+    w0: list[float] = []
+    w1: list[float] = []
+    for i in range(n_bins):
+        s_idx = i * step
+        e_idx = min(len(ch0), s_idx + step)
+        if s_idx >= len(ch0):
+            break
+        seg0 = ch0[s_idx:e_idx]
+        seg1 = ch1[s_idx:e_idx]
+        idx0 = int(np.argmax(np.abs(seg0)))
+        idx1 = int(np.argmax(np.abs(seg1)))
+        t_ms.append(round(((s_idx + e_idx) * 0.5 / max(1, sr)) * 1000.0, 1))
+        w0.append(round(float(seg0[idx0]), 4))
+        w1.append(round(float(seg1[idx1]), 4))
+
+    # Спектр БПФ (дБ) и межканальная когерентность Уэлча
+    nperseg = min(512, len(ch0))
+    freqs, psd0 = signal.welch(ch0, fs=sr, nperseg=nperseg)
+    _, coh = signal.coherence(ch0, ch1, fs=sr, nperseg=nperseg)
+    psd_db = 10.0 * np.log10(np.maximum(psd0, 1e-14))
+    stride = 2 if len(freqs) > 160 else 1
+    freq_list = [round(float(f), 1) for f in freqs[::stride]]
+    psd_list = [round(float(p), 2) for p in psd_db[::stride]]
+    coh_list = [round(float(np.clip(c, 0.0, 1.0)), 3) for c in coh[::stride]]
+
+    # 2D-спектрограмма [32 x 48] для визуализации входа 2D-CNN
+    spec = compute_log_spectrogram_patch(x, sr, target_size=(32, 48))[0]
+    s_min, s_max = float(np.min(spec)), float(np.max(spec))
+    spec_norm = (spec - s_min) / max(1e-6, s_max - s_min)
+    spec_grid = [[round(float(v), 3) for v in row] for row in spec_norm]
+
+    # Взаимно-корреляционная кривая ТДОА в физическом окне задержек
+    nyq = 0.5 * sr
+    sos = signal.butter(4, [200.0 / nyq, min(0.92, 4000.0 / nyq)], btype="band", output="sos")
+    l_flt = signal.sosfiltfilt(sos, ch0)
+    r_flt = signal.sosfiltfilt(sos, ch1)
+    corr = signal.correlate(l_flt, r_flt, mode="full", method="fft")
+    lags = signal.correlation_lags(len(l_flt), len(r_flt), mode="full")
+    max_tau = float(pipe_length_m / max(150.0, wave_speed_mps)) * 1.15
+    max_lag_s = max(8, int(np.ceil(max_tau * sr)))
+    mask = np.abs(lags) <= max_lag_s
+    c_win = corr[mask]
+    l_win_ms = (lags[mask] / max(1, sr)) * 1000.0
+    c_norm = c_win / max(1e-12, float(np.max(np.abs(c_win))))
+    idx_sub = np.linspace(0, len(c_norm) - 1, min(140, len(c_norm))).astype(int)
+    tdoa_lags = [round(float(l_win_ms[j]), 2) for j in idx_sub]
+    tdoa_corr = [round(float(c_norm[j]), 3) for j in idx_sub]
+
+    return {
+        "t_ms": t_ms,
+        "waveform_ch0": w0,
+        "waveform_ch1": w1,
+        "freq_hz": freq_list,
+        "spectrum_db": psd_list,
+        "coherence": coh_list,
+        "spectrogram_32x48": spec_grid,
+        "tdoa_lags_ms": tdoa_lags,
+        "tdoa_corr": tdoa_corr,
+    }
+
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def serve_web_dashboard() -> HTMLResponse:
@@ -439,6 +517,16 @@ def list_sample_wavs() -> dict[str, Any]:
     return {"samples": available}
 
 
+@app.get("/api/v1/samples/wav-audio/{file_name}", include_in_schema=False)
+def stream_sample_wav_audio(file_name: str) -> FileResponse:
+    """Отдаёт эталонный WAV-файл для воспроизведения в HTML5-аудиоплеере веб-стенда."""
+    safe_name = Path(file_name).name
+    wav_path = WAV_SAMPLES_DIR / safe_name
+    if not safe_name.endswith(".wav") or not wav_path.exists():
+        raise HTTPException(status_code=404, detail=f"Audio sample {safe_name} not found")
+    return FileResponse(path=str(wav_path), media_type="audio/wav", filename=safe_name)
+
+
 @app.post("/api/v1/demo/inspect-sample-wav")
 def inspect_builtin_sample_wav(
     file_name: str = Form("demo_gk_001417_leak.wav"),
@@ -448,24 +536,34 @@ def inspect_builtin_sample_wav(
     water_temp_c: float = Form(95.0),
     _user: dict[str, Any] = Depends(require_roles("engineer", "manager", "admin")),
 ) -> dict[str, Any]:
-    """Проводит полный цикл QA + Locate + Diagnose на выбранном серверном эталоне WAV (для веб-панели)."""
+    """Проводит полный цикл QA + Locate + Diagnose на выбранном серверном эталоне WAV и отдаёт данные графиков."""
     rt = get_runtime()
     wav_path = WAV_SAMPLES_DIR / Path(file_name).name
     if not wav_path.exists():
         raise HTTPException(status_code=404, detail=f"Sample WAV {file_name} not found")
 
-    qa = evaluate_wav_gatekeeper(wav_path, known_pcm_hashes=None, gatekeeper_model_path=MODELS_DIR / "qa_gatekeeper.joblib")
-    if qa["qa_status"] in ("INVALID_CONTAINER", "REJECTED_INVALID_SIGNAL", "POSSIBLE_OVERLOAD", "REJECTED_SPOOF_SIGNAL"):
-        return {"qa": qa, "blocked": True, "locate": None, "diagnose": None}
-
-    audio, sr, _, _, _ = read_wav_pcm(wav_path)
     passport = _lookup_section_passport(rt.engine, sys_id)
+    c_k = compute_korteweg_speed(passport["diameter_mm"], passport["nominal_thickness_mm"], passport["material"], water_temp_c)
+
+    qa = evaluate_wav_gatekeeper(wav_path, known_pcm_hashes=None, gatekeeper_model_path=MODELS_DIR / "qa_gatekeeper.joblib")
+    viz: dict[str, Any] | None = None
+    audio: np.ndarray | None = None
+    sr = 16000
+    try:
+        audio, sr, _, _, _ = read_wav_pcm(wav_path)
+        viz = _build_signal_viz(audio, sr, passport["route_length_m"], c_k)
+    except Exception:
+        viz = None
+
+    if qa["qa_status"] in ("INVALID_CONTAINER", "REJECTED_INVALID_SIGNAL", "POSSIBLE_OVERLOAD", "REJECTED_SPOOF_SIGNAL"):
+        return {"qa": qa, "blocked": True, "locate": None, "diagnose": None, "signal_viz": viz}
+
+    assert audio is not None
     with torch.no_grad():
         p1 = torch.softmax(rt.model_1d(torch.from_numpy(prepare_stereo_tensor(audio))[None, :, :]), dim=1).squeeze(0).numpy() if rt.model_1d else np.array([0.34, 0.33, 0.33])
         p2 = torch.softmax(rt.model_2d(torch.from_numpy(compute_log_spectrogram_patch(audio, sr))[None, :, :, :]), dim=1).squeeze(0).numpy() if rt.model_2d else p1.copy()
     p_ens = 0.5 * p1 + 0.5 * p2
     pred_cls = CLASS_LABELS[int(np.argmax(p_ens))]
-    c_k = compute_korteweg_speed(passport["diameter_mm"], passport["nominal_thickness_mm"], passport["material"], water_temp_c)
     tdoa = run_cross_correlation_tdoa(audio, sr, passport["route_length_m"], c_k) if qa["is_valid_for_localization"] else {"leak_x_m": None, "tau_ms": None, "z_score": 0.0, "verdict": "NO_TDOA_INCOHERENT"}
 
     diag = run_diagnose_assessment(
@@ -496,6 +594,202 @@ def inspect_builtin_sample_wav(
             "tdoa": tdoa,
         },
         "diagnose": diag,
+        "signal_viz": viz,
+    }
+
+
+@app.get("/api/v1/demo/etl-overview")
+def demo_etl_overview(
+    as_of_date: str = Query("2024-09-01"),
+    _user: dict[str, Any] = Depends(require_roles("engineer", "manager", "admin")),
+) -> dict[str, Any]:
+    """Возвращает реальную воронку очистки данных (До/После), примеры пойманных дефектов, сводку WebScraping и сетку 36 квадратов полигона."""
+    rt = get_runtime()
+    raw_df = pd.read_csv(SAMPLES_DIR / "pipes_raw.csv")
+    clean_df = pd.read_sql(
+        text(
+            "SELECT sys_id, climate_zone, route_length_m, supply_diameter_mm, material, "
+            "insulation_type, nominal_thickness_mm, operating_pressure_mpa, construction_year "
+            "FROM clean_pipes"
+        ),
+        rt.engine,
+    )
+    clean_map = clean_df.set_index("sys_id").to_dict(orient="index")
+
+    dup_mask = raw_df.duplicated(subset=["element_id"], keep="first")
+    miss_by_col = {
+        "Толщина стенки (мм)": int(raw_df["nominal_thickness_mm"].isna().sum()),
+        "Давление (МПа)": int(raw_df["operating_pressure_mpa"].isna().sum()),
+        "Тип изоляции": int(raw_df["insulation_type"].isna().sum()),
+        "Год прокладки": int(raw_df["construction_year"].isna().sum()),
+        "Длина / Диаметр": int(raw_df["route_length_m"].isna().sum() + raw_df["supply_diameter_mm"].isna().sum()),
+    }
+    outlier_mask = (
+        (raw_df["route_length_m"] <= 0)
+        | (raw_df["route_length_m"] > 1200)
+        | (raw_df["nominal_thickness_mm"] <= 0)
+        | (raw_df["operating_pressure_mpa"] <= 0)
+        | (raw_df["operating_pressure_mpa"] > 4.0)
+    ).fillna(False)
+
+    examples: list[dict[str, Any]] = []
+    for _, r in raw_df[dup_mask].head(2).iterrows():
+        examples.append({
+            "sys_id": str(r["element_id"]),
+            "defect_type": "Дубликат паспорта ГИС",
+            "field": "element_id",
+            "raw_value": f"Повторная строка {r['element_id']}",
+            "clean_value": "Дедупликация (оставлена 1 каноническая запись)",
+        })
+    for _, r in raw_df[outlier_mask].head(4).iterrows():
+        sid = str(r["element_id"])
+        c = clean_map.get(sid, {})
+        if pd.notna(r["route_length_m"]) and (r["route_length_m"] <= 0 or r["route_length_m"] > 1200):
+            examples.append({
+                "sys_id": sid,
+                "defect_type": "Физический выброс",
+                "field": "route_length_m",
+                "raw_value": f"{r['route_length_m']} м",
+                "clean_value": f"{c.get('route_length_m', '—')} м (восстановлено по сегменту)",
+            })
+        elif pd.notna(r["nominal_thickness_mm"]) and r["nominal_thickness_mm"] <= 0:
+            examples.append({
+                "sys_id": sid,
+                "defect_type": "Отрицательная стенка",
+                "field": "nominal_thickness_mm",
+                "raw_value": f"{r['nominal_thickness_mm']} мм",
+                "clean_value": f"{c.get('nominal_thickness_mm', '—')} мм (ГОСТ-сортамент)",
+            })
+        else:
+            examples.append({
+                "sys_id": sid,
+                "defect_type": "Аномальное давление",
+                "field": "operating_pressure_mpa",
+                "raw_value": f"{r['operating_pressure_mpa']} МПа",
+                "clean_value": f"{c.get('operating_pressure_mpa', '—')} МПа (регламент сети)",
+            })
+    na_rows = raw_df[raw_df["nominal_thickness_mm"].isna() | raw_df["insulation_type"].isna() | raw_df["operating_pressure_mpa"].isna()]
+    for _, r in na_rows.head(4).iterrows():
+        sid = str(r["element_id"])
+        c = clean_map.get(sid, {})
+        if pd.isna(r["nominal_thickness_mm"]):
+            examples.append({
+                "sys_id": sid,
+                "defect_type": "Пропуск в паспорте",
+                "field": "nominal_thickness_mm",
+                "raw_value": "NULL / пусто",
+                "clean_value": f"{c.get('nominal_thickness_mm', '—')} мм (медиана диаметра)",
+            })
+        elif pd.isna(r["insulation_type"]):
+            examples.append({
+                "sys_id": sid,
+                "defect_type": "Пропуск в паспорте",
+                "field": "insulation_type",
+                "raw_value": "NULL / пусто",
+                "clean_value": f"{c.get('insulation_type', '—')} (по способу прокладки)",
+            })
+        else:
+            examples.append({
+                "sys_id": sid,
+                "defect_type": "Пропуск в паспорте",
+                "field": "operating_pressure_mpa",
+                "raw_value": "NULL / пусто",
+                "clean_value": f"{c.get('operating_pressure_mpa', '—')} МПа (давление зоны)",
+            })
+
+    with rt.engine.connect() as conn:
+        ev_cnt = int(conn.execute(text("SELECT COUNT(*) FROM clean_events")).scalar() or 0)
+        rep_cnt = int(conn.execute(text("SELECT COUNT(*) FROM clean_repairs")).scalar() or 0)
+        insp_cnt = int(conn.execute(text("SELECT COUNT(*) FROM clean_inspections")).scalar() or 0)
+        clim_rows = conn.execute(
+            text(
+                "SELECT climate_zone, AVG(ambient_temp_mean_c), "
+                "SUM(freeze_thaw_cycles), MAX(soil_frost_depth_cm) "
+                "FROM raw_climate GROUP BY climate_zone ORDER BY climate_zone"
+            )
+        ).fetchall()
+
+    climate_zones = [
+        {
+            "climate_zone": str(r[0]),
+            "avg_temp_c": round(float(r[1]), 1),
+            "freeze_thaw_total": int(r[2]),
+            "max_frost_depth_cm": round(float(r[3]), 1),
+        }
+        for r in clim_rows
+    ]
+
+    # Живая агрегация полигона (36 диспетчерских квадратов 6x6) поверх активной модели и Redis
+    base_slice = "2024-09-01" if as_of_date.startswith("2024-09-") else as_of_date
+    feat_df = rt.offline_store.get_historical_features(base_slice).copy()
+    feat_df["as_of_date"] = as_of_date
+    for sid in set(rt.updated_online_sys_ids) | {"GK-SYS-001417"}:
+        cached, _ = rt.online_store.get_section_features(sid)
+        if cached and str(cached.get("as_of_date", ""))[:10] == as_of_date[:10]:
+            mask = feat_df["sys_id"] == sid
+            if mask.any():
+                idx = feat_df.index[mask][0]
+                for col in feat_df.columns:
+                    if col in cached and cached[col] is not None:
+                        feat_df.at[idx, col] = cached[col]
+
+    p3_arr, p12_arr, tiers_arr, _, _ = _score_predict_dataframe(rt, feat_df)
+    feat_df["p3"] = p3_arr
+    feat_df["p12"] = p12_arr
+    feat_df["tier"] = tiers_arr
+    feat_df = feat_df.merge(clean_df[["sys_id", "climate_zone", "material"]], on="sys_id", how="left")
+    zones_sorted = sorted(clean_df["climate_zone"].unique().tolist())
+    zone_to_row = {z: i for i, z in enumerate(zones_sorted)}
+
+    # Стабильное раскладывание участков по 6 квадратам в каждом районе
+    num_part = feat_df["sys_id"].str.extract(r"(\d+)$")[0].fillna("0").astype(int)
+    feat_df["grid_row"] = feat_df["climate_zone"].map(zone_to_row).fillna(0).astype(int)
+    feat_df["grid_col"] = num_part % 6
+    feat_df["square_idx"] = feat_df["grid_row"] * 6 + feat_df["grid_col"]
+
+    grid_cells: list[dict[str, Any]] = []
+    for sq_idx in range(36):
+        sub = feat_df[feat_df["square_idx"] == sq_idx].sort_values(by=["tier", "p12"], ascending=[True, False])
+        gr, gc = divmod(sq_idx, 6)
+        z_name = zones_sorted[gr] if gr < len(zones_sorted) else f"Район-{gr+1}"
+        has_demo = bool((sub["sys_id"] == "GK-SYS-001417").any())
+        grid_cells.append({
+            "square_id": f"КВ-{gr+1}.{gc+1}",
+            "row": gr,
+            "col": gc,
+            "zone": z_name,
+            "pipes_count": int(len(sub)),
+            "avg_risk_12m": round(float(sub["p12"].mean()) if len(sub) else 0.0, 4),
+            "max_risk_3m": round(float(sub["p3"].max()) if len(sub) else 0.0, 4),
+            "emergency_count": int((sub["tier"] == 1).sum()),
+            "contains_demo_pipe": has_demo,
+            "top_pipes": [
+                {
+                    "sys_id": str(pr["sys_id"]),
+                    "risk_3m": round(float(pr["p3"]), 4),
+                    "risk_12m": round(float(pr["p12"]), 4),
+                    "tier": int(pr["tier"]),
+                    "material": str(pr.get("material", "—")),
+                }
+                for _, pr in sub.head(5).iterrows()
+            ],
+        })
+
+    return {
+        "funnel": {
+            "raw_rows": int(len(raw_df)),
+            "duplicates_removed": int(dup_mask.sum()),
+            "missing_values_total": int(sum(miss_by_col.values())),
+            "missing_by_column": miss_by_col,
+            "outliers_corrected": int(outlier_mask.sum()),
+            "clean_rows": int(len(clean_df)),
+            "events_count": ev_cnt,
+            "repairs_count": rep_cnt,
+            "inspections_count": insp_cnt,
+        },
+        "defect_examples": examples[:8],
+        "climate_zones": climate_zones,
+        "polygon_grid": grid_cells,
     }
 
 

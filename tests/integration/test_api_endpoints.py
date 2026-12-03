@@ -44,6 +44,9 @@ def test_dashboard_ui_health_and_rbac_enforcement(isolated_client):
     ready = client.get("/readyz")
     assert ready.status_code == 200 and ready.json()["status"] == "ready"
     assert len(client.get("/api/v1/samples/wav").json()["samples"]) >= 5
+    assert client.get("/api/v1/samples/wav-audio/demo_gk_001417_leak.wav").status_code == 200
+    assert client.get("/static/astana_water_map.html").status_code == 200
+    assert client.get("/static/heat_network_data.json").status_code == 200
 
     assert client.post("/api/v1/auth/token", json={"email": "manager@gidrokontur.local", "password": "bad"}).status_code == 401
     assert client.post("/api/v1/predict/risk", json={"sys_id": "GK-SYS-001417"}).status_code == 401
@@ -92,11 +95,20 @@ def test_closed_loop_emergency_rank_one_and_post_repair_drop(isolated_client):
     assert loc_ok.json()["predicted_class"] == "active_leak"
     assert abs(float(loc_ok.json()["tdoa"]["leak_x_m"]) - 34.5) <= 1.5
 
-    # Веб-демо эндпоинт эталонного WAV + Diagnose + Monitor Kafka
+    # Веб-демо эндпоинт эталонного WAV + ETL-витрина + Diagnose + Monitor Kafka
+    etl_r = client.get("/api/v1/demo/etl-overview", headers=eng_hdr)
+    assert etl_r.status_code == 200
+    etl_d = etl_r.json()
+    assert etl_d["funnel"]["raw_rows"] == 6024 and etl_d["funnel"]["clean_rows"] == 6000
+    assert len(etl_d["defect_examples"]) >= 5 and len(etl_d["polygon_grid"]) == 36
+
     demo_w = client.post("/api/v1/demo/inspect-sample-wav", headers=eng_hdr, data={"file_name": "demo_gk_001417_leak.wav", "sys_id": sid})
     assert demo_w.status_code == 200 and demo_w.json()["blocked"] is False
+    viz = demo_w.json()["signal_viz"]
+    assert len(viz["waveform_ch0"]) >= 200 and len(viz["spectrum_db"]) >= 60 and len(viz["spectrogram_32x48"]) == 32
     demo_bad = client.post("/api/v1/demo/inspect-sample-wav", headers=eng_hdr, data={"file_name": "136_qa_clipped_overload.wav", "sys_id": sid})
     assert demo_bad.status_code == 200 and demo_bad.json()["blocked"] is True
+    assert len(demo_bad.json()["signal_viz"]["waveform_ch0"]) >= 200
     diag_r = client.post("/api/v1/diagnose", headers=eng_hdr, files={"file": ("leak.wav", leak_bytes, "audio/wav")}, data={"sys_id": sid, "ut_a_mm": "4.2", "ut_b_mm": "4.5"})
     assert diag_r.status_code == 200 and diag_r.json()["mode"] == "STEREO_FULL"
     mon_r = client.post("/api/v1/monitor/loggers", headers=eng_hdr, json={"telemetry_id": "TEL-API-01", "sys_id": sid, "night_min_noise_db": 47.1})
