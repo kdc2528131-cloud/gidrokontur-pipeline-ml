@@ -110,6 +110,8 @@ def test_closed_loop_emergency_rank_one_and_post_repair_drop(isolated_client):
     etl_d = etl_r.json()
     assert etl_d["funnel"]["raw_rows"] == 6024 and etl_d["funnel"]["clean_rows"] == 6000
     assert len(etl_d["defect_examples"]) >= 5 and len(etl_d["polygon_grid"]) == 36
+    assert etl_d["open_meteo_era5_trace"]["raw_climate_2024_03_freeze_days"] == 16
+    assert etl_d["open_meteo_era5_trace"]["feat_era5_freeze_thaw_days_12m"] in (35.0, 64.0)
 
     demo_w = client.post("/api/v1/demo/inspect-sample-wav", headers=eng_hdr, data={"file_name": "demo_gk_001417_leak.wav", "sys_id": sid})
     assert demo_w.status_code == 200 and demo_w.json()["blocked"] is False

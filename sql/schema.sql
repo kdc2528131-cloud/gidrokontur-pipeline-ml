@@ -68,6 +68,9 @@ CREATE TABLE IF NOT EXISTS raw_climate (
     ambient_temp_mean_c     DOUBLE PRECISION NOT NULL,
     freeze_thaw_cycles      INTEGER NOT NULL,
     soil_frost_depth_cm     DOUBLE PRECISION NOT NULL,
+    era5_temp_mean_c        DOUBLE PRECISION,
+    era5_freeze_thaw_days   DOUBLE PRECISION,
+    era5_source_url         TEXT,
     data_origin             TEXT NOT NULL DEFAULT 'web_scraper',
     PRIMARY KEY (year_month, climate_zone)
 );
@@ -169,6 +172,7 @@ CREATE TABLE IF NOT EXISTS enriched_pipe_sections (
     latest_min_thickness_mm DOUBLE PRECISION,
     estimated_rul_months    DOUBLE PRECISION,
     zone_freeze_index       DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    era5_freeze_thaw_days_2024 DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     updated_at              TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -201,6 +205,7 @@ CREATE TABLE IF NOT EXISTS feat_predict_dataset (
     night_noise_delta_db    DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     zone_freeze_cycles_12m  DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     zone_frost_depth_cm     DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    era5_freeze_thaw_days_12m DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     target_3m               INTEGER,
     target_12m              INTEGER,
     PRIMARY KEY (sys_id, as_of_date)
@@ -252,3 +257,10 @@ CREATE TABLE IF NOT EXISTS model_registry (
     artifact_path           TEXT NOT NULL,
     is_active               BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+-- Миграция существующих схем для сквозной трассировки Open-Meteo ERA5 (2024)
+ALTER TABLE raw_climate ADD COLUMN IF NOT EXISTS era5_temp_mean_c DOUBLE PRECISION;
+ALTER TABLE raw_climate ADD COLUMN IF NOT EXISTS era5_freeze_thaw_days DOUBLE PRECISION;
+ALTER TABLE raw_climate ADD COLUMN IF NOT EXISTS era5_source_url TEXT;
+ALTER TABLE enriched_pipe_sections ADD COLUMN IF NOT EXISTS era5_freeze_thaw_days_2024 DOUBLE PRECISION NOT NULL DEFAULT 0.0;
+ALTER TABLE feat_predict_dataset ADD COLUMN IF NOT EXISTS era5_freeze_thaw_days_12m DOUBLE PRECISION NOT NULL DEFAULT 0.0;

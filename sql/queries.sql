@@ -22,13 +22,14 @@ BEGIN
         repairs_total_hist, clamp_repairs_hist, days_since_last_repair,
         has_field_inspection, days_since_inspection, min_thickness_ratio, residual_margin_ratio,
         latest_leak_detected, latest_leak_confidence, night_noise_delta_db,
-        zone_freeze_cycles_12m, zone_frost_depth_cm, target_3m, target_12m
+        zone_freeze_cycles_12m, zone_frost_depth_cm, era5_freeze_thaw_days_12m, target_3m, target_12m
     )
     WITH clim_zone AS (
         SELECT
             climate_zone,
             COALESCE(SUM(freeze_thaw_cycles), 12) AS freeze_cycles_12m,
-            COALESCE(MAX(soil_frost_depth_cm), 95.0) AS max_frost_cm
+            COALESCE(MAX(soil_frost_depth_cm), 95.0) AS max_frost_cm,
+            COALESCE(SUM(era5_freeze_thaw_days), 0.0) AS era5_days_12m
         FROM raw_climate
         WHERE TO_DATE(year_month || '-01', 'YYYY-MM-DD') > (p_as_of_date - INTERVAL '365 days')
           AND TO_DATE(year_month || '-01', 'YYYY-MM-DD') <= p_as_of_date
@@ -97,6 +98,7 @@ BEGIN
             ih.measured_at AS last_insp_dt, ih.min_thickness_mm, ih.leak_detected, ih.leak_confidence, ih.night_noise_delta_db,
             COALESCE(cz.freeze_cycles_12m, 14.0) AS freeze_12m,
             COALESCE(cz.max_frost_cm, 95.0) AS frost_cm,
+            COALESCE(cz.era5_days_12m, 0.0) AS era5_12m,
             ef.fut_3m, ef.fut_12m,
             (rh.last_rep_dt IS NOT NULL AND (ih.measured_at IS NULL OR rh.last_rep_dt >= ih.measured_at)) AS repaired_after
         FROM clean_pipes p
@@ -145,6 +147,7 @@ BEGIN
         CASE WHEN repaired_after THEN 0.0 ELSE COALESCE(night_noise_delta_db, 0.0) END,
         freeze_12m,
         frost_cm,
+        era5_12m,
         CASE WHEN (p_as_of_date + INTERVAL '90 days') <= p_dataset_end_date THEN COALESCE(fut_3m, 0) ELSE NULL END,
         CASE WHEN (p_as_of_date + INTERVAL '365 days') <= p_dataset_end_date THEN COALESCE(fut_12m, 0) ELSE NULL END
     FROM eff;

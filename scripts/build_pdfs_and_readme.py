@@ -426,13 +426,13 @@ def generate_report_pdf(
     story.append(Paragraph("3. Архитектура системы, 4 слоя данных PostgreSQL 16 и потоковый контур", st_h1))
     story.append(Paragraph(
         "Хранилище построено в СУБД <b>PostgreSQL 16</b> с разделением на 4 логических слоя (sql/schema.sql, sql/layers.sql, sql/queries.sql): "
-        "<b>Raw Layer</b> (сырые загрузки CSV и таблицы WebScraping регионального метеоархива по 6 гидрогеологическим зонам), "
+        "<b>Raw Layer</b> (сырые загрузки CSV и таблицы WebScraping регионального метеоархива по 6 гидрогеологическим зонам, дополненные реальными наблюдениями Open-Meteo ERA5 за 2024 г.: data/samples/open_meteo_real_2024.html -&gt; raw_climate.era5_temp_mean_c, era5_freeze_thaw_days), "
         "<b>Cleaned Layer</b> (импутация пропусков, фильтрация выбросов, дедупликация и контроль recorded_at >= measured_at), "
-        "<b>Enriched Layer</b> (расчёт отбраковочной толщины h_crit по ГОСТ 32388-2013, кольцевых напряжений, скорости Кортевега c_K и RUL) и "
-        "<b>Features Layer</b> (историческая витрина feat_predict_dataset на дату среза as_of_date). "
+        "<b>Enriched Layer</b> (расчёт отбраковочной толщины h_crit по ГОСТ 32388-2013, кольцевых напряжений, скорости Кортевега c_K, RUL и era5_freeze_thaw_days_2024) и "
+        "<b>Features Layer</b> (историческая витрина feat_predict_dataset на дату среза as_of_date с признаком era5_freeze_thaw_days_12m). "
         "Временная фильтрация актов обследования строго учитывает оба момента: measured_at &lt;= as_of_date AND recorded_at &lt;= as_of_date (исключая задним числом внесённые акты). "
         "В API жёстко разделены горизонты прогнозирования: квартальный риск (3 мес.) всегда рассчитывается откалиброванной 3-месячной головой DualBranchLSTM, годовой (12 мес.) — выбранной годовой моделью (CatBoost v2 / LogReg v1 / LSTM-12m), а правило срочного выезда (urgent_dispatch) вынесено в отдельное поле без искажения вероятностей. "
-        "Оперативный контур реализован на <b>Redis 7</b> (Online Feature Store) и <b>Apache Kafka 3.8 (KRaft)</b> с ручной фиксацией смещения (enable_auto_commit=False) и идемпотентным восстановлением Redis при повторной доставке. "
+        "Оперативный контур реализован на <b>Redis 7</b> (Online Feature Store) и <b>Apache Kafka 3.8 (KRaft)</b> с ручной фиксацией смещения (enable_auto_commit=False), защитой по observed_at от перезаписи более свежих замеров устаревшим дублем и идемпотентным восстановлением Redis при повторной доставке. "
         "Ролевая модель <b>PyJWT RBAC</b> разграничивает права: полевой инженер (engineer) работает с диагностикой (/verify/wav, /locate, /diagnose, /inspections), но получает HTTP 403 на /predict/*; руководитель (manager) запрашивает рейтинг; переключение моделей в model_registry доступно только роли admin.",
         st_body,
     ))
@@ -741,9 +741,9 @@ def generate_presentation_pdf(
     ], "#16a34a")
     card(152 * mm, 88 * mm, 131 * mm, 47 * mm, "Обогащение через WebScraping (Блок 4.1)", [
         "• weather_scraper.py парсит HTML-ведомость 6 зон (504 строки)",
-        "  и реальный снимок Open-Meteo ERA5 2024 (open_meteo_real_2024.html).",
+        "  и вшивает Open-Meteo ERA5 2024 в raw_climate -> feat_predict_dataset.",
         "• Фильтр без утечки: measured_at <= cutoff AND recorded_at <= cutoff.",
-        "• Переходы 0 °C и промерзание дают дисперсию внутри среза.",
+        "• Переходы 0 °C (era5_freeze_thaw_days_12m) дают дисперсию в срезе.",
     ], "#0284c7")
     c.drawImage(str(figs["eda"]), 14 * mm, 14 * mm, width=269 * mm, height=70 * mm, preserveAspectRatio=True)
     c.showPage()
@@ -770,8 +770,8 @@ def generate_presentation_pdf(
         "• Строгая атомарность: enable_auto_commit=False.",
         "• Смещение (offset) коммитится СТРОГО ПОСЛЕ транзакции",
         "  в PostgreSQL и записи дельты шума в Redis 7.",
-        "• Идемпотентная дедупликация повторных пакетов по telemetry_id",
-        "  подтверждена интеграционным тестом.",
+        "• Идемпотентная дедупликация повторных пакетов и защита Redis",
+        "  по observed_at от перезаписи более свежих замеров устаревшим дублем.",
         "• Online Store Redis 7 отдаёт вектор признаков участка за < 2 мс.",
     ], "#d97706")
     c.showPage()
@@ -957,15 +957,15 @@ def generate_readme_md(out_md: Path, reg: dict[str, Any], loop_rep: dict[str, An
 ![Архитектура ГидроКонтур-МЛ](docs/architecture.png)
 
 1. **PostgreSQL 16 (4 логических слоя + MLOps Registry)** — [`sql/schema.sql`](sql/schema.sql), [`sql/layers.sql`](sql/layers.sql), [`sql/queries.sql`](sql/queries.sql), [`src/etl_pipeline.py`](src/etl_pipeline.py):
-   - **Layer 1 (`RAW`):** `raw_pipes`, `raw_events`, `raw_repairs`, `raw_inspections`, `raw_climate` (результат **WebScraping** HTML-метеоархива по 6 гидрогеологическим зонам, дополненный верифицированным снимком реального открытого API Open-Meteo ERA5 за 2024 г. [`open_meteo_real_2024.html`](data/samples/open_meteo_real_2024.html) / [`open_meteo_real_capture_2024.json`](data/samples/open_meteo_real_capture_2024.json) с URL и UTC-меткой выгрузки — [`src/data/weather_scraper.py`](src/data/weather_scraper.py)), `raw_wav_registry`.
+   - **Layer 1 (`RAW`):** `raw_pipes`, `raw_events`, `raw_repairs`, `raw_inspections`, `raw_climate` (результат **WebScraping** HTML-метеоархива по 6 гидрогеологическим зонам с подмешиванием реальных наблюдений открытого API **Open-Meteo ERA5 за 2024 г.** [`open_meteo_real_2024.html`](data/samples/open_meteo_real_2024.html) / [`open_meteo_real_capture_2024.json`](data/samples/open_meteo_real_capture_2024.json) напрямую в столбцы `era5_temp_mean_c`, `era5_freeze_thaw_days` и `era5_source_url` — [`src/data/weather_scraper.py`](src/data/weather_scraper.py)), `raw_wav_registry`.
    - **Layer 2 (`CLEANED`):** `clean_pipes`, `clean_events`, `clean_repairs`, `clean_inspections` (импутация пропусков, фильтрация выбросов, дедупликация, двойной фильтр времени `measured_at <= as_of_date AND recorded_at <= as_of_date`).
-   - **Layer 3 (`ENRICHED`):** `enriched_pipe_sections` (отбраковочная толщина по ГОСТ 32388-2013, кольцевые мембранные напряжения, гидроупругая скорость Кортевега–Жуковского `c_K`, остаточный ресурс `RUL`).
-   - **Layer 4 (`FEATURES` — Offline Feature Store):** `feat_predict_dataset` (`PK: sys_id, as_of_date`, хранимая функция `build_features_as_of()`), исключающая утечку из будущего.
+   - **Layer 3 (`ENRICHED`):** `enriched_pipe_sections` (отбраковочная толщина по ГОСТ 32388-2013, кольцевые мембранные напряжения, гидроупругая скорость Кортевега–Жуковского `c_K`, остаточный ресурс `RUL`, годовая сумма реальных дней перехода 0 °C ERA5 `era5_freeze_thaw_days_2024`).
+   - **Layer 4 (`FEATURES` — Offline Feature Store):** `feat_predict_dataset` (`PK: sys_id, as_of_date`, хранимая функция `build_features_as_of()`), протаскивающая реальный признак `era5_freeze_thaw_days_12m` без утечки из будущего.
 2. **Redis 7 Online Feature Store (`< 50 мс`)** — [`src/feature_store/online_store.py`](src/feature_store/online_store.py): оперативное хранение векторов `gk:section:{{sys_id}}` и реестра `gk:pcm_registry` (с автоматическим локальным fallback для автономных unit-тестов).
-3. **Apache Kafka 3.8 (KRaft)** — [`streaming/producer.py`](streaming/producer.py), [`streaming/consumer.py`](streaming/consumer.py): топик `gidrokontur.monitor.telemetry`, `enable_auto_commit=False`, ручной `commit()` и идемпотентное восстановление Redis при повторной доставке после сбоя.
+3. **Apache Kafka 3.8 (KRaft)** — [`streaming/producer.py`](streaming/producer.py), [`streaming/consumer.py`](streaming/consumer.py): топик `gidrokontur.monitor.telemetry`, `enable_auto_commit=False`, ручной `commit()`, хронологический контроль по `observed_at` (устаревшие/повторные пакеты не перетирают более свежие показания в Redis) и идемпотентное восстановление Redis после сбоя.
 4. **FastAPI + Русскоязычная веб-панель + PyJWT RBAC + Docker Compose** — [`api/main.py`](api/main.py), [`api/static/index.html`](api/static/index.html), [`deployment/docker-compose.yml`](deployment/docker-compose.yml). В ответах API жёстко разделены модели по горизонтам: `risk_score_3m` всегда рассчитывается обученной `DualBranchLSTM` (3 мес.), `risk_score_12m` — выбранной годовой моделью (`CatBoost v2` / `LogReg v1` / `LSTM-12m`), а оперативное решение срочного выезда отдаётся отдельным флагом `urgent_dispatch`.
 
-> **Происхождение данных и карт веб-стенда:** все численные метрики моделей (`N = 6 000`) получены на воспроизводимом синтетическом стенде. Две визуализации в веб-стенде носят демонстрационный характер: (1) обезличенный метрический снэпшот распределительной сети 165,4 км (`api/static/heat_network_data.json`) без адресных и персональных данных; (2) секторальная сетка 250 × 250 м (`api/static/astana_water_map.html`) поверх открытой подложки `© OpenStreetMap contributors (ODbL)` без раскрытия подземной трассировки водоканала.
+> **Независимое синтетическое происхождение данных и карт (полное право открытой публикации):** все численные метрики моделей (`N = 6 000`) и обе геовизуализации веб-стенда созданы соавторами ВКР полностью независимо на синтетической основе и свободны от NDA или ограничений КИИ: (1) граф сети 165,4 км (`api/static/heat_network_data.json`) представляет собой авторскую синтетическую геометрию, вручную проложенную вдоль открытых контуров застройки (`© OpenStreetMap contributors, ODbL`) с процедурно синтезированными диаметрами, событиями и скорами (без выгрузок эксплуатационных БД); (2) секторальная сетка 250 × 250 м (`api/static/astana_water_map.html`) построена поверх открытой подложки `© OpenStreetMap contributors (ODbL)` с синтезированными модельными рангами без использования закрытых схем трубопроводов и колодцев.
 
 ---
 

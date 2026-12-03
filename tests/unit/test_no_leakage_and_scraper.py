@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from sqlalchemy import text
 
 from src.config import SAMPLES_DIR
@@ -38,6 +39,33 @@ def test_point_in_time_no_future_leakage_and_lstm_sequences(tmp_path: Path):
 
     engine = get_db_engine(db_url)
     ensure_schema(engine)
+
+    # Проверяем сквозной путь реального погодного признака Open-Meteo ERA5: open_meteo_real_2024.html -> raw_climate -> enriched -> feat
+    with engine.connect() as conn:
+        raw_era5 = conn.execute(
+            text(
+                "SELECT era5_temp_mean_c, era5_freeze_thaw_days, era5_source_url "
+                "FROM raw_climate WHERE year_month = '2024-03' LIMIT 1"
+            )
+        ).fetchone()
+        enr_era5 = conn.execute(
+            text("SELECT era5_freeze_thaw_days_2024 FROM enriched_pipe_sections WHERE sys_id = 'GK-SYS-001417'")
+        ).scalar()
+        feat_era5_rows = conn.execute(
+            text(
+                "SELECT as_of_date, era5_freeze_thaw_days_12m FROM feat_predict_dataset "
+                "WHERE sys_id = 'GK-SYS-001417' ORDER BY as_of_date"
+            )
+        ).fetchall()
+    assert raw_era5 is not None
+    assert float(raw_era5[0]) == pytest.approx(-3.64)
+    assert float(raw_era5[1]) == pytest.approx(16.0)
+    assert "archive-api.open-meteo.com" in str(raw_era5[2])
+    assert float(enr_era5) == pytest.approx(64.0)
+    feat_era5_map = {str(r[0])[:10]: float(r[1]) for r in feat_era5_rows}
+    assert feat_era5_map["2023-01-01"] == pytest.approx(0.0)
+    assert feat_era5_map["2024-09-01"] == pytest.approx(35.0)
+    assert feat_era5_map["2024-12-31"] == pytest.approx(64.0)
 
     # Срез на 2024-09-01
     f_before = compute_features_dataframe(engine, "2024-09-01")

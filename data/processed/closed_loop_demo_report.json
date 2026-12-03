@@ -66,7 +66,7 @@
     "urgent_dispatch": true,
     "priority_label": "АВАРИЙНЫЙ ВЫЕЗД (активная утечка)",
     "feature_source": "online_store:in_memory_fallback",
-    "feature_read_latency_ms": 0.005,
+    "feature_read_latency_ms": 0.004,
     "risk_score_3m": 0.3986,
     "risk_score_12m": 0.8299,
     "rank_of_section": 1

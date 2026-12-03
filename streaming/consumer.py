@@ -66,7 +66,7 @@ class TelemetryConsumerWorker:
                 self.backend = "in_memory_bus"
 
     def _persist_telemetry_record(self, rec: dict[str, Any]) -> bool:
-        """Транзакционно записывает замер логгера в БД и гарантирует синхронизацию Redis даже при повторной доставке."""
+        """Транзакционно записывает замер логгера в БД и синхронизирует Redis без перезаписи более свежих замеров."""
         is_pg = (self.engine.dialect.name == "postgresql")
         noise_db = float(rec["night_min_noise_db"])
         baseline_db = float(rec.get("baseline_noise_db", 38.4))
@@ -75,7 +75,11 @@ class TelemetryConsumerWorker:
             "alert_status",
             "ALERT_LEAK_SUSPECTED" if delta_db >= 4.5 else ("WARNING_NOISE_DRIFT" if delta_db >= 2.7 else "NORMAL_BACKGROUND"),
         )
+        obs_raw = str(rec.get("observed_at", "2024-09-05 03:00:00"))
+        obs_dt = dt.datetime.fromisoformat(obs_raw.replace(" ", "T")).replace(tzinfo=None)
+        obs_iso = obs_dt.strftime("%Y-%m-%d %H:%M:%S")
         inserted_new = True
+        latest_row: Any = None
 
         with self.engine.begin() as conn:
             existing = conn.execute(
@@ -85,8 +89,7 @@ class TelemetryConsumerWorker:
             if existing is not None:
                 inserted_new = False
             else:
-                obs_raw = str(rec.get("observed_at", "2024-09-05 03:00:00"))
-                obs_val: Any = dt.datetime.fromisoformat(obs_raw.replace(" ", "T")) if is_pg else obs_raw
+                obs_val: Any = obs_dt if is_pg else obs_iso
                 conn.execute(
                     text(
                         "INSERT INTO logger_telemetry (telemetry_id, logger_id, sys_id, observed_at, "
@@ -105,13 +108,51 @@ class TelemetryConsumerWorker:
                         "st": alert_status,
                     },
                 )
+            latest_row = conn.execute(
+                text(
+                    "SELECT telemetry_id, observed_at, night_min_noise_db, alert_status "
+                    "FROM logger_telemetry "
+                    "WHERE sys_id = :sid "
+                    "ORDER BY observed_at DESC, telemetry_id DESC "
+                    "LIMIT 1"
+                ),
+                {"sid": rec["sys_id"]},
+            ).fetchone()
 
-        # Идемпотентное восстановление Redis: выполняется и при первичной записи, и при redelivery после сбоя между БД и Redis
+        if latest_row is None:
+            return inserted_new
+
+        latest_tid = str(latest_row[0])
+        latest_obs_dt = (
+            latest_row[1].replace(tzinfo=None)
+            if isinstance(latest_row[1], dt.datetime)
+            else dt.datetime.fromisoformat(str(latest_row[1]).replace(" ", "T")).replace(tzinfo=None)
+        )
+        latest_obs_iso = latest_obs_dt.strftime("%Y-%m-%d %H:%M:%S")
+
+        # Идемпотентная синхронизация и защита от перезаписи Redis устаревшим/повторным сообщением
         feats, _ = self.online_store.get_section_features(rec["sys_id"])
-        updated = feats or {"sys_id": rec["sys_id"]}
-        updated["night_noise_delta_db"] = delta_db
-        updated["latest_logger_alert"] = alert_status
-        self.online_store.set_section_features(rec["sys_id"], updated)
+        updated = dict(feats) if feats else {"sys_id": rec["sys_id"]}
+        cached_obs_str = str(updated.get("latest_logger_observed_at") or "")
+        cached_obs_dt = (
+            dt.datetime.fromisoformat(cached_obs_str.replace(" ", "T")).replace(tzinfo=None)
+            if cached_obs_str
+            else None
+        )
+        if cached_obs_dt is not None and cached_obs_dt > latest_obs_dt:
+            return inserted_new
+
+        if latest_tid == rec["telemetry_id"]:
+            updated["night_noise_delta_db"] = delta_db
+            updated["latest_logger_alert"] = alert_status
+            updated["latest_logger_observed_at"] = latest_obs_iso
+            self.online_store.set_section_features(rec["sys_id"], updated)
+        elif cached_obs_dt is None or cached_obs_dt < latest_obs_dt or "night_noise_delta_db" not in updated:
+            # Если в Redis был пропуск/устаревшее значение после сбоя — восстанавливаем из самого свежего замера в БД
+            updated["night_noise_delta_db"] = round(float(latest_row[2]) - baseline_db, 2)
+            updated["latest_logger_alert"] = str(latest_row[3])
+            updated["latest_logger_observed_at"] = latest_obs_iso
+            self.online_store.set_section_features(rec["sys_id"], updated)
         return inserted_new
 
     def process_pending(self, max_records: int = 50) -> dict[str, Any]:

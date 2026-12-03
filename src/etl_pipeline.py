@@ -80,7 +80,9 @@ def ensure_schema(engine: Engine) -> None:
         """CREATE TABLE IF NOT EXISTS raw_climate (
             year_month TEXT NOT NULL, climate_zone TEXT NOT NULL,
             ambient_temp_mean_c REAL NOT NULL, freeze_thaw_cycles INTEGER NOT NULL,
-            soil_frost_depth_cm REAL NOT NULL, data_origin TEXT NOT NULL,
+            soil_frost_depth_cm REAL NOT NULL, era5_temp_mean_c REAL,
+            era5_freeze_thaw_days REAL, era5_source_url TEXT,
+            data_origin TEXT NOT NULL,
             PRIMARY KEY (year_month, climate_zone)
         )""",
         """CREATE TABLE IF NOT EXISTS raw_wav_registry (
@@ -125,7 +127,8 @@ def ensure_schema(engine: Engine) -> None:
             pipe_age_years_2026 INTEGER NOT NULL, nominal_thickness_mm REAL NOT NULL,
             critical_thickness_mm REAL NOT NULL, hoop_stress_mpa REAL NOT NULL,
             korteweg_speed_mps REAL NOT NULL, latest_min_thickness_mm REAL,
-            estimated_rul_months REAL, zone_freeze_index REAL NOT NULL, updated_at TEXT NOT NULL
+            estimated_rul_months REAL, zone_freeze_index REAL NOT NULL,
+            era5_freeze_thaw_days_2024 REAL NOT NULL DEFAULT 0.0, updated_at TEXT NOT NULL
         )""",
         """CREATE TABLE IF NOT EXISTS feat_predict_dataset (
             sys_id TEXT NOT NULL, as_of_date TEXT NOT NULL,
@@ -141,6 +144,7 @@ def ensure_schema(engine: Engine) -> None:
             residual_margin_ratio REAL NOT NULL, latest_leak_detected INTEGER NOT NULL,
             latest_leak_confidence REAL NOT NULL, night_noise_delta_db REAL NOT NULL,
             zone_freeze_cycles_12m REAL NOT NULL, zone_frost_depth_cm REAL NOT NULL,
+            era5_freeze_thaw_days_12m REAL NOT NULL DEFAULT 0.0,
             target_3m INTEGER, target_12m INTEGER,
             PRIMARY KEY (sys_id, as_of_date)
         )""",
@@ -170,6 +174,18 @@ def ensure_schema(engine: Engine) -> None:
     with engine.begin() as conn:
         for stmt in ddl_sqlite:
             conn.execute(text(stmt))
+        sqlite_migrations = [
+            ("raw_climate", "era5_temp_mean_c", "REAL"),
+            ("raw_climate", "era5_freeze_thaw_days", "REAL"),
+            ("raw_climate", "era5_source_url", "TEXT"),
+            ("enriched_pipe_sections", "era5_freeze_thaw_days_2024", "REAL NOT NULL DEFAULT 0.0"),
+            ("feat_predict_dataset", "era5_freeze_thaw_days_12m", "REAL NOT NULL DEFAULT 0.0"),
+        ]
+        for tbl_name, col_name, col_def in sqlite_migrations:
+            cols_info = conn.execute(text(f"PRAGMA table_info({tbl_name})")).fetchall()
+            existing_cols = {str(r[1]) for r in cols_info}
+            if col_name not in existing_cols:
+                conn.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col_name} {col_def}"))
 
 
 def load_raw_layer(engine: Engine, samples_dir: Path = SAMPLES_DIR) -> dict[str, int]:
@@ -313,6 +329,11 @@ def build_cleaned_and_enriched_layers(engine: Engine) -> dict[str, int]:
         .last()[["sys_id", "min_thickness_mm"]]
     )
     zone_freeze = climate.groupby("climate_zone")["freeze_thaw_cycles"].mean().to_dict()
+    zone_era5 = (
+        climate.groupby("climate_zone")["era5_freeze_thaw_days"].sum(min_count=1).fillna(0.0).to_dict()
+        if "era5_freeze_thaw_days" in climate.columns
+        else {}
+    )
     enr = clean_pipes.merge(latest_insp, on="sys_id", how="left")
     now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
@@ -342,6 +363,7 @@ def build_cleaned_and_enriched_layers(engine: Engine) -> dict[str, int]:
             "latest_min_thickness_mm": lat_th,
             "estimated_rul_months": rul,
             "zone_freeze_index": round(float(zone_freeze.get(r.climate_zone, 3.0)), 2),
+            "era5_freeze_thaw_days_2024": round(float(zone_era5.get(r.climate_zone, 0.0)), 1),
             "updated_at": now_iso,
         })
     enriched_df = pd.DataFrame(enr_rows)
@@ -397,12 +419,18 @@ def compute_features_dataframe(
     clim_dt = pd.to_datetime(climate["year_month"] + "-01")
     clim_win = climate[(clim_dt > cutoff - pd.Timedelta(days=365)) & (clim_dt <= cutoff)]
     if len(clim_win):
+        if "era5_freeze_thaw_days" not in clim_win.columns:
+            clim_win = clim_win.copy()
+            clim_win["era5_freeze_thaw_days"] = 0.0
         zone_agg = clim_win.groupby("climate_zone", as_index=False).agg(
             zone_freeze_cycles_12m=("freeze_thaw_cycles", "sum"),
             zone_frost_depth_cm=("soil_frost_depth_cm", "max"),
+            era5_freeze_thaw_days_12m=("era5_freeze_thaw_days", lambda s: float(s.fillna(0.0).sum())),
         )
     else:
-        zone_agg = pd.DataFrame(columns=["climate_zone", "zone_freeze_cycles_12m", "zone_frost_depth_cm"])
+        zone_agg = pd.DataFrame(
+            columns=["climate_zone", "zone_freeze_cycles_12m", "zone_frost_depth_cm", "era5_freeze_thaw_days_12m"]
+        )
 
     ev_12m = ev_past[ev_past["dt"] > cutoff_end - pd.Timedelta(days=365)].groupby("sys_id").size().rename("events_prev_12m")
     ev_36m = ev_past[ev_past["dt"] > cutoff_end - pd.Timedelta(days=1095)].groupby("sys_id").size().rename("events_prev_36m")
@@ -465,6 +493,7 @@ def compute_features_dataframe(
     df["night_noise_delta_db"] = np.where(repaired_after, 0.0, df["night_noise_delta_db"].fillna(0.0)).astype(float)
     df["zone_freeze_cycles_12m"] = df["zone_freeze_cycles_12m"].fillna(28.0).astype(float)
     df["zone_frost_depth_cm"] = df["zone_frost_depth_cm"].fillna(95.0).astype(float)
+    df["era5_freeze_thaw_days_12m"] = df["era5_freeze_thaw_days_12m"].fillna(0.0).astype(float)
 
     ev_fut_3m = set(events[(events["dt"] > cutoff_end) & (events["dt"] <= cutoff_end + pd.Timedelta(days=90))]["sys_id"])
     ev_fut_12m = set(events[(events["dt"] > cutoff_end) & (events["dt"] <= cutoff_end + pd.Timedelta(days=365))]["sys_id"])
@@ -480,7 +509,8 @@ def compute_features_dataframe(
         "repairs_total_hist", "clamp_repairs_hist", "days_since_last_repair",
         "has_field_inspection", "days_since_inspection", "min_thickness_ratio", "residual_margin_ratio",
         "latest_leak_detected", "latest_leak_confidence", "night_noise_delta_db",
-        "zone_freeze_cycles_12m", "zone_frost_depth_cm", "target_3m", "target_12m",
+        "zone_freeze_cycles_12m", "zone_frost_depth_cm", "era5_freeze_thaw_days_12m",
+        "target_3m", "target_12m",
     ]
     out = df[cols].copy()
     out.columns = pd.Index([str(c) for c in out.columns], dtype="object")

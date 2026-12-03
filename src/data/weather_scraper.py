@@ -88,14 +88,46 @@ def parse_meteo_html(html_text: str, source_tag: str = "web_scraper") -> pd.Data
     return pd.DataFrame(records)
 
 
+def _attach_real_open_meteo_era5(
+    df: pd.DataFrame,
+    real_era5_html_path: Path | None = None,
+) -> pd.DataFrame:
+    """Подмешивает реальные наблюдения Open-Meteo ERA5 (2024) в строки raw_climate по year_month."""
+    out = df.copy()
+    era5_path = real_era5_html_path or (SAMPLES_DIR / "open_meteo_real_2024.html")
+    if not era5_path.exists():
+        out["era5_temp_mean_c"] = float("nan")
+        out["era5_freeze_thaw_days"] = float("nan")
+        out["era5_source_url"] = None
+        return out
+
+    ref = load_real_open_meteo_reference(era5_path)
+    mdf = ref["monthly_df"][["year_month", "ambient_temp_mean_c", "freeze_thaw_days"]].rename(
+        columns={
+            "ambient_temp_mean_c": "era5_temp_mean_c",
+            "freeze_thaw_days": "era5_freeze_thaw_days",
+        }
+    )
+    mdf["era5_temp_mean_c"] = mdf["era5_temp_mean_c"].astype(float)
+    mdf["era5_freeze_thaw_days"] = mdf["era5_freeze_thaw_days"].astype(float)
+    out = out.merge(mdf, on="year_month", how="left")
+    has_era5 = out["era5_temp_mean_c"].notna()
+    out["era5_source_url"] = None
+    out.loc[has_era5, "era5_source_url"] = str(ref["source_url"])
+    out.loc[has_era5, "data_origin"] = out.loc[has_era5, "data_origin"].astype(str) + "+open_meteo_era5"
+    return out
+
+
 def scrape_regional_weather(
     url: str | None = None,
     fallback_html_path: Path | None = None,
     timeout_sec: float = 3.5,
+    real_era5_html_path: Path | None = None,
 ) -> pd.DataFrame:
     """
-    Выполняет HTTP-запрос к веб-источнику метеоданных и парсит HTML-таблицу по зонам сети.
-    При отсутствии внешнего доступа (оффлайн-среда / песочница CI) разбирает локальный HTML-снэпшот.
+    Выполняет HTTP-запрос к веб-источнику метеоданных и парсит HTML-таблицу по зонам сети,
+    дополняя 2024 г. реальными данными Open-Meteo ERA5.
+    При отсутствии внешнего доступа (оффлайн-среда / песочница CI) разбирает локальные HTML-снэпшоты.
     """
     target_url = (url if url is not None else get_settings().weather_scrape_url).strip()
     snapshot_path = fallback_html_path or (SAMPLES_DIR / "meteo_archive_snapshot.html")
@@ -111,7 +143,7 @@ def scrape_regional_weather(
             resp.raise_for_status()
             df_live = parse_meteo_html(resp.text, source_tag="web_scraper_http")
             if not df_live.empty:
-                return df_live
+                return _attach_real_open_meteo_era5(df_live, real_era5_html_path)
         except Exception:
             pass
 
@@ -119,11 +151,11 @@ def scrape_regional_weather(
         html_local = snapshot_path.read_text(encoding="utf-8")
         df_snap = parse_meteo_html(html_local, source_tag="web_scraper_snapshot")
         if not df_snap.empty:
-            return df_snap
+            return _attach_real_open_meteo_era5(df_snap, real_era5_html_path)
 
     csv_fallback = SAMPLES_DIR / "climate_scraped.csv"
     if csv_fallback.exists():
-        return pd.read_csv(csv_fallback)
+        return _attach_real_open_meteo_era5(pd.read_csv(csv_fallback), real_era5_html_path)
     raise FileNotFoundError(f"Meteo HTML snapshot not found at {snapshot_path}")
 
 

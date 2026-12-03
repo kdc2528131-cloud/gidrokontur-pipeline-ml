@@ -200,7 +200,10 @@ def get_runtime() -> RuntimeState:
     ensure_schema(engine)
     with engine.connect() as conn:
         pipes_cnt = conn.execute(text("SELECT COUNT(*) FROM clean_pipes")).scalar() or 0
-    if pipes_cnt == 0:
+        era5_cnt = conn.execute(
+            text("SELECT COUNT(*) FROM raw_climate WHERE era5_temp_mean_c IS NOT NULL")
+        ).scalar() or 0
+    if pipes_cnt == 0 or era5_cnt == 0:
         run_full_etl(settings.database_url)
     _seed_model_registry_if_empty(engine)
 
@@ -716,6 +719,12 @@ def demo_etl_overview(
                 "FROM raw_climate GROUP BY climate_zone ORDER BY climate_zone"
             )
         ).fetchall()
+        era5_row = conn.execute(
+            text(
+                "SELECT era5_temp_mean_c, era5_freeze_thaw_days, era5_source_url "
+                "FROM raw_climate WHERE year_month = '2024-03' AND era5_temp_mean_c IS NOT NULL LIMIT 1"
+            )
+        ).fetchone()
 
     climate_zones = [
         {
@@ -783,6 +792,7 @@ def demo_etl_overview(
             ],
         })
 
+    era5_feat_val = float(feat_df["era5_freeze_thaw_days_12m"].iloc[0]) if "era5_freeze_thaw_days_12m" in feat_df.columns and len(feat_df) else 0.0
     return {
         "funnel": {
             "raw_rows": int(len(raw_df)),
@@ -797,6 +807,12 @@ def demo_etl_overview(
         },
         "defect_examples": examples[:8],
         "climate_zones": climate_zones,
+        "open_meteo_era5_trace": {
+            "raw_climate_2024_03_temp_c": round(float(era5_row[0]), 2) if era5_row else None,
+            "raw_climate_2024_03_freeze_days": int(float(era5_row[1])) if era5_row else None,
+            "feat_era5_freeze_thaw_days_12m": round(era5_feat_val, 1),
+            "source_url": str(era5_row[2]) if era5_row and era5_row[2] else "",
+        },
         "polygon_grid": grid_cells,
     }
 

@@ -78,7 +78,8 @@ INSERT INTO enriched_pipe_sections (
     sys_id, segment_id, climate_zone, material, laying_method, insulation_type,
     route_length_m, diameter_mm, operating_pressure_mpa,
     pipe_age_years_2026, nominal_thickness_mm, critical_thickness_mm, hoop_stress_mpa,
-    korteweg_speed_mps, latest_min_thickness_mm, estimated_rul_months, zone_freeze_index
+    korteweg_speed_mps, latest_min_thickness_mm, estimated_rul_months, zone_freeze_index,
+    era5_freeze_thaw_days_2024
 )
 WITH latest_insp AS (
     SELECT DISTINCT ON (sys_id) sys_id, min_thickness_mm
@@ -87,7 +88,10 @@ WITH latest_insp AS (
     ORDER BY sys_id, measured_at DESC
 ),
 zone_clim AS (
-    SELECT climate_zone, COALESCE(AVG(freeze_thaw_cycles), 3.0) AS avg_cycles
+    SELECT
+        climate_zone,
+        COALESCE(AVG(freeze_thaw_cycles), 3.0) AS avg_cycles,
+        COALESCE(SUM(era5_freeze_thaw_days), 0.0) AS era5_days_2024
     FROM raw_climate
     GROUP BY climate_zone
 )
@@ -113,7 +117,8 @@ SELECT
     COALESCE(li.min_thickness_mm, ROUND((p.nominal_thickness_mm * 0.88)::numeric, 2)),
     ROUND((GREATEST(0.0, (COALESCE(li.min_thickness_mm, p.nominal_thickness_mm * 0.88)
            - ((p.operating_pressure_mpa * p.supply_diameter_mm) / (2.0 * 145.0 * 0.90 + p.operating_pressure_mpa) + 1.5))) / 0.22 * 12.0)::numeric, 1),
-    COALESCE(zc.avg_cycles, 3.0)
+    COALESCE(zc.avg_cycles, 3.0),
+    COALESCE(zc.era5_days_2024, 0.0)
 FROM clean_pipes p
 LEFT JOIN latest_insp li ON li.sys_id = p.sys_id
 LEFT JOIN zone_clim zc ON zc.climate_zone = p.climate_zone
@@ -121,4 +126,5 @@ ON CONFLICT (sys_id) DO UPDATE SET
     latest_min_thickness_mm = EXCLUDED.latest_min_thickness_mm,
     hoop_stress_mpa = EXCLUDED.hoop_stress_mpa,
     estimated_rul_months = EXCLUDED.estimated_rul_months,
+    era5_freeze_thaw_days_2024 = EXCLUDED.era5_freeze_thaw_days_2024,
     updated_at = CURRENT_TIMESTAMP;

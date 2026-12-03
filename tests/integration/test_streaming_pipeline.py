@@ -110,3 +110,61 @@ def test_kafka_redelivery_recovers_redis_after_mid_flight_crash(tmp_path: Path):
     assert recovered["night_noise_delta_db"] == 10.5
     assert recovered["latest_logger_alert"] == "ALERT_LEAK_SUSPECTED"
     engine.dispose()
+
+
+def test_kafka_out_of_order_stale_redelivery_does_not_overwrite_newer_redis(tmp_path: Path):
+    """Более старое или повторно доставленное сообщение не перезаписывает более свежий замер в Redis."""
+    db_url = f"sqlite:///{(tmp_path / 'stream_ooo.db').as_posix()}"
+    engine = get_db_engine(db_url)
+    ensure_schema(engine)
+    seed_operational_tables(engine)
+
+    bus = InMemoryTopicBus()
+    online_store = OnlineFeatureStore(redis_url="redis://127.0.0.1:1/0")
+    producer = TelemetryProducer(fallback_bus=bus, force_memory_bus=True)
+    consumer = TelemetryConsumerWorker(engine=engine, online_store=online_store, fallback_bus=bus, force_memory_bus=True)
+
+    newer = {
+        "telemetry_id": "TEL-NEW-02",
+        "logger_id": "LOG-1417-NORTH",
+        "sys_id": "GK-SYS-001417",
+        "observed_at": "2024-09-05 04:00:00",
+        "night_min_noise_db": 47.4,
+        "baseline_noise_db": 38.4,
+    }
+    producer.send_event(TOPIC_MONITOR, "GK-SYS-001417", newer)
+    stats_new = consumer.process_pending(max_records=10)
+    assert stats_new["processed"] == 1
+
+    cached_new, _ = online_store.get_section_features("GK-SYS-001417")
+    assert cached_new is not None
+    assert cached_new["night_noise_delta_db"] == 9.0
+    assert cached_new["latest_logger_alert"] == "ALERT_LEAK_SUSPECTED"
+
+    # Запоздалое и повторно доставленное более раннее сообщение (02:00 < 04:00)
+    older = {
+        "telemetry_id": "TEL-OLD-01",
+        "logger_id": "LOG-1417-NORTH",
+        "sys_id": "GK-SYS-001417",
+        "observed_at": "2024-09-05 02:00:00",
+        "night_min_noise_db": 38.9,
+        "baseline_noise_db": 38.4,
+    }
+    producer.send_event(TOPIC_MONITOR, "GK-SYS-001417", older)
+    producer.send_event(TOPIC_MONITOR, "GK-SYS-001417", older)
+    stats_old = consumer.process_pending(max_records=10)
+    assert stats_old["processed"] == 1
+    assert stats_old["duplicates_skipped"] == 1
+
+    with engine.connect() as conn:
+        old_cnt = conn.execute(
+            text("SELECT COUNT(*) FROM logger_telemetry WHERE telemetry_id = 'TEL-OLD-01'")
+        ).scalar()
+    assert old_cnt == 1
+
+    cached_after, _ = online_store.get_section_features("GK-SYS-001417")
+    assert cached_after is not None
+    assert cached_after["night_noise_delta_db"] == 9.0
+    assert cached_after["latest_logger_alert"] == "ALERT_LEAK_SUSPECTED"
+    assert cached_after["latest_logger_observed_at"] == "2024-09-05 04:00:00"
+    engine.dispose()
