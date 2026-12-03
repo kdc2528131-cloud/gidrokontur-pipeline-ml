@@ -136,11 +136,17 @@ class PredictRiskResponse(BaseModel):
     as_of_date: str
     scoring_mode: str
     priority_tier: int
+    urgent_dispatch: bool
+    dispatch_decision: str
     priority_label: str
     feature_source: str
     feature_read_latency_ms: float
     model_version: str
     algorithm: str
+    model_version_3m: str
+    algorithm_3m: str
+    model_version_12m: str
+    algorithm_12m: str
     risk_score_3m: float
     risk_score_12m: float
     gost_heuristic_score_12m: float
@@ -151,6 +157,7 @@ class TopKItem(BaseModel):
     rank: int
     sys_id: str
     priority_tier: int
+    urgent_dispatch: bool
     priority_label: str
     risk_score_12m: float
     risk_score_3m: float
@@ -166,6 +173,10 @@ class TopKResponse(BaseModel):
     as_of_date: str
     model_version: str
     algorithm: str
+    model_version_3m: str
+    algorithm_3m: str
+    model_version_12m: str
+    algorithm_12m: str
     total_sections_scored: int
     emergency_count: int
     top_k: list[TopKItem]

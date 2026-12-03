@@ -66,51 +66,53 @@ class TelemetryConsumerWorker:
                 self.backend = "in_memory_bus"
 
     def _persist_telemetry_record(self, rec: dict[str, Any]) -> bool:
-        """Транзакционно записывает замер логгера в БД с защитой от дублирования по telemetry_id."""
+        """Транзакционно записывает замер логгера в БД и гарантирует синхронизацию Redis даже при повторной доставке."""
         is_pg = (self.engine.dialect.name == "postgresql")
+        noise_db = float(rec["night_min_noise_db"])
+        baseline_db = float(rec.get("baseline_noise_db", 38.4))
+        delta_db = round(noise_db - baseline_db, 2)
+        alert_status = rec.get(
+            "alert_status",
+            "ALERT_LEAK_SUSPECTED" if delta_db >= 4.5 else ("WARNING_NOISE_DRIFT" if delta_db >= 2.7 else "NORMAL_BACKGROUND"),
+        )
+        inserted_new = True
+
         with self.engine.begin() as conn:
             existing = conn.execute(
                 text("SELECT 1 FROM logger_telemetry WHERE telemetry_id = :tid"),
                 {"tid": rec["telemetry_id"]},
             ).fetchone()
             if existing is not None:
-                return False
+                inserted_new = False
+            else:
+                obs_raw = str(rec.get("observed_at", "2024-09-05 03:00:00"))
+                obs_val: Any = dt.datetime.fromisoformat(obs_raw.replace(" ", "T")) if is_pg else obs_raw
+                conn.execute(
+                    text(
+                        "INSERT INTO logger_telemetry (telemetry_id, logger_id, sys_id, observed_at, "
+                        "night_min_noise_db, noise_spread_db, peak_freq_hz, battery_pct, alert_status) "
+                        "VALUES (:tid, :lid, :sid, :obs, :ndb, :spr, :freq, :bat, :st)"
+                    ),
+                    {
+                        "tid": rec["telemetry_id"],
+                        "lid": rec.get("logger_id", "LOG-AUTO"),
+                        "sid": rec["sys_id"],
+                        "obs": obs_val,
+                        "ndb": noise_db,
+                        "spr": float(rec.get("noise_spread_db", 2.1)),
+                        "freq": float(rec.get("peak_freq_hz", 1050.0)),
+                        "bat": float(rec.get("battery_pct", 91.0)),
+                        "st": alert_status,
+                    },
+                )
 
-            noise_db = float(rec["night_min_noise_db"])
-            baseline_db = float(rec.get("baseline_noise_db", 38.4))
-            delta_db = round(noise_db - baseline_db, 2)
-            alert_status = rec.get(
-                "alert_status",
-                "ALERT_LEAK_SUSPECTED" if delta_db >= 4.5 else ("WARNING_NOISE_DRIFT" if delta_db >= 2.7 else "NORMAL_BACKGROUND"),
-            )
-            obs_raw = str(rec.get("observed_at", "2024-09-05 03:00:00"))
-            obs_val: Any = dt.datetime.fromisoformat(obs_raw.replace(" ", "T")) if is_pg else obs_raw
-
-            conn.execute(
-                text(
-                    "INSERT INTO logger_telemetry (telemetry_id, logger_id, sys_id, observed_at, "
-                    "night_min_noise_db, noise_spread_db, peak_freq_hz, battery_pct, alert_status) "
-                    "VALUES (:tid, :lid, :sid, :obs, :ndb, :spr, :freq, :bat, :st)"
-                ),
-                {
-                    "tid": rec["telemetry_id"],
-                    "lid": rec.get("logger_id", "LOG-AUTO"),
-                    "sid": rec["sys_id"],
-                    "obs": obs_val,
-                    "ndb": noise_db,
-                    "spr": float(rec.get("noise_spread_db", 2.1)),
-                    "freq": float(rec.get("peak_freq_hz", 1050.0)),
-                    "bat": float(rec.get("battery_pct", 91.0)),
-                    "st": alert_status,
-                },
-            )
-
+        # Идемпотентное восстановление Redis: выполняется и при первичной записи, и при redelivery после сбоя между БД и Redis
         feats, _ = self.online_store.get_section_features(rec["sys_id"])
         updated = feats or {"sys_id": rec["sys_id"]}
         updated["night_noise_delta_db"] = delta_db
         updated["latest_logger_alert"] = alert_status
         self.online_store.set_section_features(rec["sys_id"], updated)
-        return True
+        return inserted_new
 
     def process_pending(self, max_records: int = 50) -> dict[str, Any]:
         """Вычитывает пачку сообщений и коммитит offset строго после коммита в БД и Redis."""

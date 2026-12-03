@@ -63,20 +63,17 @@ class OfflineFeatureStore:
         df["as_of_date"] = df["as_of_date"].astype(str).str.slice(0, 10)
         return df
 
-    def get_past_history_up_to(self, as_of_date: str) -> pd.DataFrame:
-        """Возвращает все материализованные исторические срезы <= as_of_date (для DualBranchLSTM)."""
-        if self.engine.dialect.name == "postgresql":
-            df = pd.read_sql(
-                text("SELECT * FROM feat_predict_dataset WHERE as_of_date <= CAST(:d AS DATE)"),
-                self.engine,
-                params={"d": as_of_date},
-            )
+    def get_past_history_up_to(self, as_of_date: str, sys_id: str | None = None) -> pd.DataFrame:
+        """Возвращает материализованные исторические срезы <= as_of_date (для DualBranchLSTM)."""
+        is_pg = self.engine.dialect.name == "postgresql"
+        date_cmp = "as_of_date <= CAST(:d AS DATE)" if is_pg else "as_of_date <= :d"
+        if sys_id:
+            sql = f"SELECT * FROM feat_predict_dataset WHERE {date_cmp} AND sys_id = :sid"
+            params: dict[str, str] = {"d": as_of_date, "sid": sys_id}
         else:
-            df = pd.read_sql(
-                text("SELECT * FROM feat_predict_dataset WHERE as_of_date <= :d"),
-                self.engine,
-                params={"d": as_of_date},
-            )
+            sql = f"SELECT * FROM feat_predict_dataset WHERE {date_cmp}"
+            params = {"d": as_of_date}
+        df = pd.read_sql(text(sql), self.engine, params=params)
         df.columns = pd.Index([str(c) for c in df.columns], dtype="object")
         if len(df):
             df["as_of_date"] = df["as_of_date"].astype(str).str.slice(0, 10)

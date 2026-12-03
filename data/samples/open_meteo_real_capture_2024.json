@@ -1,0 +1,81 @@
+{
+  "source_url": "https://archive-api.open-meteo.com/v1/archive?latitude=55.75&longitude=48.74&start_date=2024-01-01&end_date=2024-12-31&daily=temperature_2m_mean,temperature_2m_min,temperature_2m_max&timezone=Europe%2FMoscow",
+  "captured_at_utc": "2026-12-03T17:39:35Z",
+  "provider": "Open-Meteo Historical Weather API (ERA5 Reanalysis)",
+  "location": "Республика Татарстан, г. Иннополис / Казань (55.75°N, 48.74°E)",
+  "elevation_m": 189.0,
+  "monthly_summary": [
+    {
+      "year_month": "2024-01",
+      "ambient_temp_mean_c": -13.78,
+      "freeze_thaw_days": 0,
+      "soil_frost_depth_cm": 90.5
+    },
+    {
+      "year_month": "2024-02",
+      "ambient_temp_mean_c": -11.86,
+      "freeze_thaw_days": 0,
+      "soil_frost_depth_cm": 82.5
+    },
+    {
+      "year_month": "2024-03",
+      "ambient_temp_mean_c": -3.64,
+      "freeze_thaw_days": 16,
+      "soil_frost_depth_cm": 53.7
+    },
+    {
+      "year_month": "2024-04",
+      "ambient_temp_mean_c": 8.65,
+      "freeze_thaw_days": 8,
+      "soil_frost_depth_cm": 17.1
+    },
+    {
+      "year_month": "2024-05",
+      "ambient_temp_mean_c": 9.21,
+      "freeze_thaw_days": 11,
+      "soil_frost_depth_cm": 0.0
+    },
+    {
+      "year_month": "2024-06",
+      "ambient_temp_mean_c": 20.35,
+      "freeze_thaw_days": 0,
+      "soil_frost_depth_cm": 0.0
+    },
+    {
+      "year_month": "2024-07",
+      "ambient_temp_mean_c": 20.55,
+      "freeze_thaw_days": 0,
+      "soil_frost_depth_cm": 0.0
+    },
+    {
+      "year_month": "2024-08",
+      "ambient_temp_mean_c": 17.37,
+      "freeze_thaw_days": 0,
+      "soil_frost_depth_cm": 0.0
+    },
+    {
+      "year_month": "2024-09",
+      "ambient_temp_mean_c": 15.6,
+      "freeze_thaw_days": 0,
+      "soil_frost_depth_cm": 0.0
+    },
+    {
+      "year_month": "2024-10",
+      "ambient_temp_mean_c": 5.43,
+      "freeze_thaw_days": 9,
+      "soil_frost_depth_cm": 13.2
+    },
+    {
+      "year_month": "2024-11",
+      "ambient_temp_mean_c": -0.63,
+      "freeze_thaw_days": 16,
+      "soil_frost_depth_cm": 34.2
+    },
+    {
+      "year_month": "2024-12",
+      "ambient_temp_mean_c": -5.19,
+      "freeze_thaw_days": 4,
+      "soil_frost_depth_cm": 60.2
+    }
+  ]
+}

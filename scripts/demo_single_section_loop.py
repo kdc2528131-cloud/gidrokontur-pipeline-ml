@@ -151,6 +151,8 @@ def _execute_5_stage_flow(client: Any, password: str) -> dict[str, Any]:
     rescore_topk_j = rescore_topk.json()
     leak_rank = int(rescore_topk_j["highlighted_section"]["rank"])
     assert leak_rank == 1, f"Confirmed active leak must be #1 in emergency dispatch queue, got #{leak_rank}"
+    assert rescore_leak_j["urgent_dispatch"] is True
+    assert rescore_leak_j["model_version_3m"] == "predict_lstm_v2"
 
     # ЭТАП 4 (2024-09-10 -> 2024-09-11): Капитальная замена дефектного патрубка + пересчёт риска
     repair_insp = client.post(
@@ -237,8 +239,10 @@ def _execute_5_stage_flow(client: Any, password: str) -> dict[str, Any]:
             "manager_activate_model_status": mgr_act_probe.status_code,
         },
         "stage_1_baseline_2024_09_01": {
-            "model_version": base_risk_j["model_version"],
+            "model_version_12m": base_risk_j["model_version_12m"],
+            "model_version_3m": base_risk_j["model_version_3m"],
             "priority_tier": base_risk_j["priority_tier"],
+            "urgent_dispatch": base_risk_j["urgent_dispatch"],
             "risk_score_3m": base_risk_j["risk_score_3m"],
             "risk_score_12m": base_risk_j["risk_score_12m"],
             "rank_of_section": base_topk_j["highlighted_section"]["rank"],
@@ -275,9 +279,11 @@ def _execute_5_stage_flow(client: Any, password: str) -> dict[str, Any]:
             "feature_store_write_latency_ms": insp_res["online_store_latency_ms"],
         },
         "stage_3_online_rescore_after_leak_2024_09_06": {
-            "action_type": "Action A: Online Re-Scoring (v1 without retraining)",
-            "model_version": rescore_leak_j["model_version"],
+            "action_type": "Action A: Online Re-Scoring (v1 12m + LSTM 3m without retraining)",
+            "model_version_12m": rescore_leak_j["model_version_12m"],
+            "model_version_3m": rescore_leak_j["model_version_3m"],
             "priority_tier": rescore_leak_j["priority_tier"],
+            "urgent_dispatch": rescore_leak_j["urgent_dispatch"],
             "priority_label": rescore_leak_j["priority_label"],
             "feature_source": rescore_leak_j["feature_source"],
             "feature_read_latency_ms": rescore_leak_j["feature_read_latency_ms"],
@@ -287,8 +293,10 @@ def _execute_5_stage_flow(client: Any, password: str) -> dict[str, Any]:
         },
         "stage_4_online_rescore_after_repair_2024_09_11": {
             "repair_id": repair_insp_j["repair_id"],
-            "model_version": post_repair_j["model_version"],
+            "model_version_12m": post_repair_j["model_version_12m"],
+            "model_version_3m": post_repair_j["model_version_3m"],
             "priority_tier": post_repair_j["priority_tier"],
+            "urgent_dispatch": post_repair_j["urgent_dispatch"],
             "risk_score_3m": post_repair_j["risk_score_3m"],
             "risk_score_12m": post_repair_j["risk_score_12m"],
             "rank_of_section": post_repair_topk_j["highlighted_section"]["rank"],
@@ -298,6 +306,7 @@ def _execute_5_stage_flow(client: Any, password: str) -> dict[str, Any]:
             "v1_2025_risk_12m": v1_2025["risk_score_12m"],
             "activated_v2_version": act_res["activated_version"],
             "activated_v2_algorithm": act_res["algorithm"],
+            "v2_2025_risk_3m": v2_2025["risk_score_3m"],
             "v2_2025_risk_12m": v2_2025["risk_score_12m"],
         },
     }

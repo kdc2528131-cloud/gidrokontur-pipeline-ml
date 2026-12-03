@@ -61,10 +61,19 @@ def test_dashboard_ui_health_and_rbac_enforcement(isolated_client):
 
     act_v2 = client.post("/api/v1/models/activate", headers=adm_hdr, json={"model_version": "predict_v2_2024_closed_loop"})
     assert act_v2.status_code == 200
+    r_v2 = client.post("/api/v1/predict/risk", headers=mgr_hdr, json={"sys_id": "GK-SYS-001417"})
+    assert r_v2.status_code == 200
+    r_v2_j = r_v2.json()
+    assert r_v2_j["model_version_3m"] == "predict_lstm_v2"
+    assert r_v2_j["model_version_12m"] == "predict_v2_2024_closed_loop"
+    assert r_v2_j["urgent_dispatch"] is False
+
     act_lstm = client.post("/api/v1/models/activate", headers=adm_hdr, json={"model_version": "predict_lstm_v2"})
     assert act_lstm.status_code == 200
     r_lstm = client.post("/api/v1/predict/risk", headers=mgr_hdr, json={"sys_id": "GK-SYS-001417"})
     assert r_lstm.status_code == 200 and 0.0 <= r_lstm.json()["risk_score_3m"] <= 1.0
+    # Единый квартальный прогноз (3m) от DualBranchLSTM не зависит от переключения годовой модели 12m
+    assert abs(float(r_v2_j["risk_score_3m"]) - float(r_lstm.json()["risk_score_3m"])) < 1e-6
 
 
 def test_closed_loop_emergency_rank_one_and_post_repair_drop(isolated_client):
@@ -124,8 +133,10 @@ def test_closed_loop_emergency_rank_one_and_post_repair_drop(isolated_client):
     topk_leak = client.get(f"/api/v1/predict/top-k?as_of_date=2024-09-06&k=10&highlight_sys_id={sid}&use_online_overlay=true", headers=mgr_hdr).json()
     assert topk_leak["highlighted_section"]["rank"] == 1
     assert topk_leak["highlighted_section"]["priority_tier"] == 1
+    assert topk_leak["highlighted_section"]["urgent_dispatch"] is True
+    assert topk_leak["model_version_3m"] == "predict_lstm_v2"
 
-    # После замены участка на 7.0 мм ранг опускается далеко из аварийного топа
+    # После замены участка на 7.0 мм флаг срочного выезда сбрасывается и ранг опускается далеко из топа
     client.post("/api/v1/inspections", headers=eng_hdr, json={
         "inspection_id": "INSP-E2E-2", "sys_id": sid, "measured_at": "2024-09-10 17:00:00",
         "min_thickness_mm": 7.0, "leak_detected": 0, "leak_confidence": 0.0,
@@ -135,4 +146,5 @@ def test_closed_loop_emergency_rank_one_and_post_repair_drop(isolated_client):
 
     topk_rep = client.get(f"/api/v1/predict/top-k?as_of_date=2024-09-11&k=10&highlight_sys_id={sid}&use_online_overlay=true", headers=mgr_hdr).json()
     assert topk_rep["highlighted_section"]["priority_tier"] == 2
+    assert topk_rep["highlighted_section"]["urgent_dispatch"] is False
     assert topk_rep["highlighted_section"]["rank"] > 200

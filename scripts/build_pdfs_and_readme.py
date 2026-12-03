@@ -273,7 +273,7 @@ def generate_report_figures(fig_dir: Path, reg: dict[str, Any], loop_rep: dict[s
         loop_rep["stage_1_baseline_2024_09_01"]["risk_score_3m"],
         loop_rep["stage_3_online_rescore_after_leak_2024_09_06"]["risk_score_3m"],
         loop_rep["stage_4_online_rescore_after_repair_2024_09_11"]["risk_score_3m"],
-        round(loop_rep["stage_5_deferred_batch_retraining_2025_01_01"]["v2_2025_risk_12m"] * 0.32, 4),
+        loop_rep["stage_5_deferred_batch_retraining_2025_01_01"]["v2_2025_risk_3m"],
     ]
     r12 = [
         loop_rep["stage_1_baseline_2024_09_01"]["risk_score_12m"],
@@ -430,7 +430,9 @@ def generate_report_pdf(
         "<b>Cleaned Layer</b> (импутация пропусков, фильтрация выбросов, дедупликация и контроль recorded_at >= measured_at), "
         "<b>Enriched Layer</b> (расчёт отбраковочной толщины h_crit по ГОСТ 32388-2013, кольцевых напряжений, скорости Кортевега c_K и RUL) и "
         "<b>Features Layer</b> (историческая витрина feat_predict_dataset на дату среза as_of_date). "
-        "Оперативный контур реализован на <b>Redis 7</b> (Online Feature Store) и <b>Apache Kafka 3.8 (KRaft)</b> с ручной фиксацией смещения (enable_auto_commit=False) строго после транзакции в БД. "
+        "Временная фильтрация актов обследования строго учитывает оба момента: measured_at &lt;= as_of_date AND recorded_at &lt;= as_of_date (исключая задним числом внесённые акты). "
+        "В API жёстко разделены горизонты прогнозирования: квартальный риск (3 мес.) всегда рассчитывается откалиброванной 3-месячной головой DualBranchLSTM, годовой (12 мес.) — выбранной годовой моделью (CatBoost v2 / LogReg v1 / LSTM-12m), а правило срочного выезда (urgent_dispatch) вынесено в отдельное поле без искажения вероятностей. "
+        "Оперативный контур реализован на <b>Redis 7</b> (Online Feature Store) и <b>Apache Kafka 3.8 (KRaft)</b> с ручной фиксацией смещения (enable_auto_commit=False) и идемпотентным восстановлением Redis при повторной доставке. "
         "Ролевая модель <b>PyJWT RBAC</b> разграничивает права: полевой инженер (engineer) работает с диагностикой (/verify/wav, /locate, /diagnose, /inspections), но получает HTTP 403 на /predict/*; руководитель (manager) запрашивает рейтинг; переключение моделей в model_registry доступно только роли admin.",
         st_body,
     ))
@@ -441,9 +443,9 @@ def generate_report_pdf(
     story.append(Paragraph("4. Анализ данных (EDA), очистка сырого слоя и аудит временной чистоты", st_h1))
     etl_s = reg["etl_summary"]
     story.append(Paragraph(
-        f"Исследовательский бенчмарк (2019–2025 гг.) охватывает <b>{etl_s['clean_pipes']}</b> уникальных участков трубопроводов (300 магистральных сегментов в 6 гидрогеологических зонах), "
+        f"Исследовательский <b>синтетический стенд</b> (2019–2025 гг.) моделирует <b>{etl_s['clean_pipes']}</b> уникальных участков трубопроводов (300 магистральных сегментов в 6 гидрогеологических зонах), "
         f"<b>{etl_s['clean_events']}</b> зарегистрированных повреждений, <b>{etl_s['clean_repairs']}</b> ремонтов (хомутовые и замена участка), "
-        f"<b>{etl_s['clean_inspections']}</b> планово-регламентных обследований УЗТ/акустики, <b>{etl_s['raw_climate']}</b> зональных климатических записей, полученных модулем WebScraping HTML-метеоархива, "
+        f"<b>{etl_s['clean_inspections']}</b> планово-регламентных обследований УЗТ/акустики, <b>{etl_s['raw_climate']}</b> зональных климатических записей HTML-парсера (дополненных реальным верифицированным снимком открытого архива Open-Meteo ERA5 за 2024 г. в data/samples/open_meteo_real_2024.html с указанием URL и UTC-метки получения) "
         "и корпус из <b>160 WAV-записей</b> (16 кГц, 1,5 с: 45 норма, 45 коррозия/помеха, 45 активная течь с ТДОА и 25 негативных QA-примеров: клиппинг АЦП, декогерентность, обрыв датчика, речь, гармонический спуфинг). "
         f"В процессе перехода Raw -> Cleaned устранены сырые дефекты загрузки ({etl_s['raw_pipes_csv_rows'] - etl_s['clean_pipes']} дубликатов, 180 пропусков геометрии/года и 18 грубых выбросов). "
         f"Доля отказов за 12 мес. на слепом срезе 2024-12-31 составляет <b>{v2_m['positive_rate']*100:.2f}%</b>.",
@@ -503,7 +505,7 @@ def generate_report_pdf(
         ["DualBranchLSTM (реальные 4 среза)", "3 мес.", f"{lstm_3m['precision_at_100']:.2f}", f"{lstm_3m['recall_at_200']:.3f}", f"{lstm_3m['lift_at_100']}x", f"{lstm_3m['roc_auc']:.4f}", f"{lstm_3m['pr_auc']:.4f}", f"{lstm_3m['brier_score']:.4f}", f"{lstm_3m['brier_skill_score']*100:+.1f}%"],
         ["DualBranchLSTM (реальные 4 среза)", "12 мес.", f"{lstm_12m['precision_at_100']:.2f}", f"{lstm_12m['recall_at_200']:.3f}", f"{lstm_12m['lift_at_100']}x", f"{lstm_12m['roc_auc']:.4f}", f"{lstm_12m['pr_auc']:.4f}", f"{lstm_12m['brier_score']:.4f}", f"{lstm_12m['brier_skill_score']*100:+.1f}%"],
     ]
-    story.append(Paragraph("<b>Таблица Б — Итоговая оценка замороженных моделей на слепом тесте Holdout 2024-12-31 (исходы 2025 г., N = 6 000):</b>", st_body))
+    story.append(Paragraph("<b>Таблица Б — Итоговая оценка замороженных моделей на слепом тесте Holdout 2024-12-31 (исходы 2025 г., синтетический стенд N = 6 000):</b>", st_body))
     story.append(make_table(
         ["Модель", "Горизонт", "Prec@100", "Rec@200", "Lift@100", "ROC-AUC", "PR-AUC", "Brier", "BSS"],
         tab_b_rows,
@@ -531,9 +533,9 @@ def generate_report_pdf(
     s5 = loop_rep["stage_5_deferred_batch_retraining_2025_01_01"]
     story.append(Paragraph(
         f"<b>Разбор 5-этапного замкнутого цикла (участок GK-SYS-001417, D=250 мм, L=92.81 м, сталь):</b> "
-        f"(1) на 2024-09-01 базовый рейтинг v1 поставил участок на <b>#{s1['rank_of_section']} место</b> (риск 3м = {s1['risk_score_3m']}, 12м = {s1['risk_score_12m']}); "
+        f"(1) на 2024-09-01 базовый рейтинг (12м: v1, 3м: DualBranchLSTM) поставил участок на <b>#{s1['rank_of_section']} место</b> (риск 3м = {s1['risk_score_3m']}, 12м = {s1['risk_score_12m']}, urgent_dispatch = {s1['urgent_dispatch']}); "
         f"(2) 2024-09-05 бригада подтвердила активную утечку (QA = PASS, координата ТДОА = {s2['locate']['estimated_leak_x_m']} м при истине 34.5 м, мин. стенка = {s2['diagnose']['min_thickness_mm']} мм при отбраковочной ГОСТ {s2['diagnose']['critical_thickness_gost_mm']} мм, сдвиг ночного шума логгера +{s2['monitor']['delta_db']} дБ); "
-        f"(3) <b>Действие A (Online Re-Scoring без переобучения)</b> мгновенно перевело участок в приоритет <b>АВАРИЙНЫЙ ВЫЕЗД</b> и подняло на <b>#{s3['rank_of_section']} место очереди</b> (риск 3м = {s3['risk_score_3m']}); "
+        f"(3) <b>Действие A (Online Re-Scoring без переобучения)</b> по флагу urgent_dispatch = True вывело участок в статус <b>АВАРИЙНЫЙ ВЫЕЗД</b> и подняло на <b>#{s3['rank_of_section']} место очереди</b> (чистые вероятности: 3м = {s3['risk_score_3m']}, 12м = {s3['risk_score_12m']}); "
         f"(4) после замены 12 м трубы (стенка 7.0 мм) участок опустился на <b>#{s4['rank_of_section']} место</b> (риск 3м = {s4['risk_score_3m']}); "
         f"(5) <b>Действие B (2025-01-01)</b> переключило реестр на дообученную модель v2 (прогноз для обновлённого участка = {s5['v2_2025_risk_12m']}).",
         st_body,
@@ -738,10 +740,10 @@ def generate_presentation_pdf(
         "4. FEATURES: build_features_as_of() — 36 000 строк (6 срезов).",
     ], "#16a34a")
     card(152 * mm, 88 * mm, 131 * mm, 47 * mm, "Обогащение через WebScraping (Блок 4.1)", [
-        "• Модуль weather_scraper.py парсит HTML-ведомость метеоархива",
-        "  по 6 гидрогеологическим зонам (504 записи за 2019–2025 гг.).",
-        "• Формирует зональные переходы через 0 °C и глубину промерзания,",
-        "  обеспечивая реальную пространственную дисперсию внутри среза.",
+        "• weather_scraper.py парсит HTML-ведомость 6 зон (504 строки)",
+        "  и реальный снимок Open-Meteo ERA5 2024 (open_meteo_real_2024.html).",
+        "• Фильтр без утечки: measured_at <= cutoff AND recorded_at <= cutoff.",
+        "• Переходы 0 °C и промерзание дают дисперсию внутри среза.",
     ], "#0284c7")
     c.drawImage(str(figs["eda"]), 14 * mm, 14 * mm, width=269 * mm, height=70 * mm, preserveAspectRatio=True)
     c.showPage()
@@ -814,7 +816,7 @@ def generate_presentation_pdf(
     c.showPage()
 
     # Слайд 9 — Слепой тест Holdout 2025 и калибровка
-    header_chrome(9, "Слепой тест Holdout 2025 (N = 6 000): метрики, калибровка и A/B", "Однократная проверка зафиксированных моделей против константы и эвристики ГОСТ 32388")
+    header_chrome(9, "Слепой тест Holdout 2025 (синтетический стенд, N = 6 000)", "Однократная проверка зафиксированных моделей: раздельные модели на 12 мес. и 3 мес.")
     c.drawImage(str(figs["cal"]), 14 * mm, 64 * mm, width=269 * mm, height=72 * mm, preserveAspectRatio=True)
     card(14 * mm, 14 * mm, 165 * mm, 47 * mm, "Итоги слепого теста 2025 и статистическая значимость H1", [
         f"• Константа: Brier = {cnst_m['brier_score']:.4f} | Эвристика ГОСТ 32388: ROC-AUC = {heur_m['roc_auc']:.4f}, Brier = {heur_m['brier_score']:.4f}.",
@@ -838,11 +840,11 @@ def generate_presentation_pdf(
     s5 = loop_rep["stage_5_deferred_batch_retraining_2025_01_01"]
     header_chrome(10, "Замкнутый цикл MLOps на участке GK-SYS-001417 (Ранг #1 при утечке)", "Разделение оперативного пересчёта (Действие A) и отложенного переобучения (Действие B)")
     card(14 * mm, 20 * mm, 269 * mm, 114 * mm, "Пошаговая трассировка сквозного сценария (92.81 м, D=250 мм, сталь, канальная минвата)", [
-        f"1. Базовый срез (2024-09-01, v1): плановый Ранг #{s1['rank_of_section']} из 6 000 (риск 3м = {s1['risk_score_3m']}, 12м = {s1['risk_score_12m']}); роль engineer -> HTTP 403.",
-        f"2. Полевой выезд (2024-09-05): WAV QA = PASS ({s2['qa_gatekeeper']['coherence_bandwidth_hz']} Гц); Locate = active_leak, координата ТДОА = {s2['locate']['estimated_leak_x_m']} м",
-        f"   (истина 34.5 м); Diagnose = мин. стенка {s2['diagnose']['min_thickness_mm']} мм (отбраковочная ГОСТ = {s2['diagnose']['critical_thickness_gost_mm']} мм, RUL = {s2['diagnose']['estimated_rul_months']} мес.); Kafka логгер = +{s2['monitor']['delta_db']} дБ.",
-        f"3. Действие A — Мгновенный Online Re-Scoring (2024-09-06, без переобучения весов!): чтение из Online Store переводит участок",
-        f"   в статус АВАРИЙНЫЙ ВЫЕЗД (Tier 1), риск 3м вырастает до {s3['risk_score_3m']}, участок поднимается на #{s3['rank_of_section']} МЕСТО очереди диспетчера!",
+        f"1. Базовый срез (2024-09-01; 12м: v1, 3м: LSTM): плановый Ранг #{s1['rank_of_section']} / 6 000 (3м={s1['risk_score_3m']}, 12м={s1['risk_score_12m']}); роль engineer -> 403.",
+        f"2. Полевой выезд (2024-09-05): WAV QA = PASS ({s2['qa_gatekeeper']['coherence_bandwidth_hz']} Гц); Locate = active_leak, ТДОА = {s2['locate']['estimated_leak_x_m']} м",
+        f"   (истина 34.5 м); Diagnose = мин. стенка {s2['diagnose']['min_thickness_mm']} мм (ГОСТ = {s2['diagnose']['critical_thickness_gost_mm']} мм, RUL = {s2['diagnose']['estimated_rul_months']} мес.); Kafka = +{s2['monitor']['delta_db']} дБ.",
+        f"3. Действие A — Мгновенный Online Re-Scoring (2024-09-06, без переобучения): чтение из Online Store выставляет urgent_dispatch = True",
+        f"   (АВАРИЙНЫЙ ВЫЕЗД Tier 1) и поднимает участок на #{s3['rank_of_section']} МЕСТО очереди (калибр. 3м={s3['risk_score_3m']}, 12м={s3['risk_score_12m']})!",
         f"4. Капитальная замена патрубка 12 м (2024-09-10, стенка 7.0 мм): повторный пересчёт снимает аварийный флаг -> Ранг #{s4['rank_of_section']} (риск 3м = {s4['risk_score_3m']}).",
         f"5. Действие B — Пакетное переобучение (2025-01-01): после закрытия горизонта исходов admin активирует v2 ({s5['activated_v2_algorithm']}).",
     ], "#dc2626")
@@ -955,13 +957,15 @@ def generate_readme_md(out_md: Path, reg: dict[str, Any], loop_rep: dict[str, An
 ![Архитектура ГидроКонтур-МЛ](docs/architecture.png)
 
 1. **PostgreSQL 16 (4 логических слоя + MLOps Registry)** — [`sql/schema.sql`](sql/schema.sql), [`sql/layers.sql`](sql/layers.sql), [`sql/queries.sql`](sql/queries.sql), [`src/etl_pipeline.py`](src/etl_pipeline.py):
-   - **Layer 1 (`RAW`):** `raw_pipes`, `raw_events`, `raw_repairs`, `raw_inspections`, `raw_climate` (результат **WebScraping** регионального HTML-метеоархива по 6 гидрогеологическим зонам — [`src/data/weather_scraper.py`](src/data/weather_scraper.py)), `raw_wav_registry`.
-   - **Layer 2 (`CLEANED`):** `clean_pipes`, `clean_events`, `clean_repairs`, `clean_inspections` (импутация пропусков, фильтрация выбросов, дедупликация, проверка `recorded_at >= measured_at`).
+   - **Layer 1 (`RAW`):** `raw_pipes`, `raw_events`, `raw_repairs`, `raw_inspections`, `raw_climate` (результат **WebScraping** HTML-метеоархива по 6 гидрогеологическим зонам, дополненный верифицированным снимком реального открытого API Open-Meteo ERA5 за 2024 г. [`open_meteo_real_2024.html`](data/samples/open_meteo_real_2024.html) / [`open_meteo_real_capture_2024.json`](data/samples/open_meteo_real_capture_2024.json) с URL и UTC-меткой выгрузки — [`src/data/weather_scraper.py`](src/data/weather_scraper.py)), `raw_wav_registry`.
+   - **Layer 2 (`CLEANED`):** `clean_pipes`, `clean_events`, `clean_repairs`, `clean_inspections` (импутация пропусков, фильтрация выбросов, дедупликация, двойной фильтр времени `measured_at <= as_of_date AND recorded_at <= as_of_date`).
    - **Layer 3 (`ENRICHED`):** `enriched_pipe_sections` (отбраковочная толщина по ГОСТ 32388-2013, кольцевые мембранные напряжения, гидроупругая скорость Кортевега–Жуковского `c_K`, остаточный ресурс `RUL`).
    - **Layer 4 (`FEATURES` — Offline Feature Store):** `feat_predict_dataset` (`PK: sys_id, as_of_date`, хранимая функция `build_features_as_of()`), исключающая утечку из будущего.
 2. **Redis 7 Online Feature Store (`< 50 мс`)** — [`src/feature_store/online_store.py`](src/feature_store/online_store.py): оперативное хранение векторов `gk:section:{{sys_id}}` и реестра `gk:pcm_registry` (с автоматическим локальным fallback для автономных unit-тестов).
-3. **Apache Kafka 3.8 (KRaft)** — [`streaming/producer.py`](streaming/producer.py), [`streaming/consumer.py`](streaming/consumer.py): топик `gidrokontur.monitor.telemetry`, `enable_auto_commit=False`, ручной `commit()` строго после транзакции в PostgreSQL и обновления Redis, идемпотентная дедупликация по `telemetry_id`.
-4. **FastAPI + Русскоязычная веб-панель + PyJWT RBAC + Docker Compose** — [`api/main.py`](api/main.py), [`api/static/index.html`](api/static/index.html), [`deployment/docker-compose.yml`](deployment/docker-compose.yml).
+3. **Apache Kafka 3.8 (KRaft)** — [`streaming/producer.py`](streaming/producer.py), [`streaming/consumer.py`](streaming/consumer.py): топик `gidrokontur.monitor.telemetry`, `enable_auto_commit=False`, ручной `commit()` и идемпотентное восстановление Redis при повторной доставке после сбоя.
+4. **FastAPI + Русскоязычная веб-панель + PyJWT RBAC + Docker Compose** — [`api/main.py`](api/main.py), [`api/static/index.html`](api/static/index.html), [`deployment/docker-compose.yml`](deployment/docker-compose.yml). В ответах API жёстко разделены модели по горизонтам: `risk_score_3m` всегда рассчитывается обученной `DualBranchLSTM` (3 мес.), `risk_score_12m` — выбранной годовой моделью (`CatBoost v2` / `LogReg v1` / `LSTM-12m`), а оперативное решение срочного выезда отдаётся отдельным флагом `urgent_dispatch`.
+
+> **Происхождение данных и карт веб-стенда:** все численные метрики моделей (`N = 6 000`) получены на воспроизводимом синтетическом стенде. Две визуализации в веб-стенде носят демонстрационный характер: (1) обезличенный метрический снэпшот распределительной сети 165,4 км (`api/static/heat_network_data.json`) без адресных и персональных данных; (2) секторальная сетка 250 × 250 м (`api/static/astana_water_map.html`) поверх открытой подложки `© OpenStreetMap contributors (ODbL)` без раскрытия подземной трассировки водоканала.
 
 ---
 
@@ -985,7 +989,7 @@ def generate_readme_md(out_md: Path, reg: dict[str, Any], loop_rep: dict[str, An
 |---|---|---|---|---|---|---|---|
 {chr(10).join(sel_lines)}
 
-### 3.3. Таблица Б — Итоговая слепая оценка зафиксированных моделей (`Blind Holdout 2024-12-31`, исходы 2025 г., `N = 6 000`)
+### 3.3. Таблица Б — Итоговая слепая оценка зафиксированных моделей (`Blind Holdout 2024-12-31`, исходы 2025 г., синтетический стенд `N = 6 000`)
 
 | Модель | Горизонт | Precision@100 | Recall@200 | Lift@100 | ROC-AUC | PR-AUC | Brier | Brier Skill |
 |---|---|---|---|---|---|---|---|---|
@@ -1006,9 +1010,9 @@ def generate_readme_md(out_md: Path, reg: dict[str, Any], loop_rep: dict[str, An
 
 | Этап и дата | Операция | Результат по участку `GK-SYS-001417` (`92.81 м`, `D=250 мм`, сталь) |
 |---|---|---|
-| **1. `2024-09-01`** | Базовый плановый рейтинг `predict_v1_2023` | `risk_3m = {s1['risk_score_3m']}`, `risk_12m = {s1['risk_score_12m']}`, **Ранг `#{s1['rank_of_section']} / {s1['total_sections']}`**; запрос `engineer` -> `HTTP 403` |
+| **1. `2024-09-01`** | Базовый рейтинг (`12м: v1`, `3м: LSTM`) | `risk_3m = {s1['risk_score_3m']}`, `risk_12m = {s1['risk_score_12m']}`, `urgent_dispatch = {s1['urgent_dispatch']}`, **Ранг `#{s1['rank_of_section']} / {s1['total_sections']}`**; `engineer` -> `HTTP 403` |
 | **2. `2024-09-05`** | Полевая диагностика (`QA` + `Locate` + `Diagnose` + `Kafka`) | WAV: `PASS` (`{s2['qa_gatekeeper']['coherence_bandwidth_hz']} Гц`); `Locate`: `active_leak`, ТДОА `{s2['locate']['estimated_leak_x_m']} м` (истина `34.5 м`); `Diagnose`: `{s2['diagnose']['min_thickness_mm']} мм` (`ГОСТ h_crit = {s2['diagnose']['critical_thickness_gost_mm']} мм`); логгер: `+{s2['monitor']['delta_db']} дБ` |
-| **3. `2024-09-06`** | **Действие A — Мгновенный Online Re-Scoring (без переобучения)** | Статус **`АВАРИЙНЫЙ ВЫЕЗД`**, `risk_3m` вырос до **`{s3['risk_score_3m']}`**, участок выведен на **`#{s3['rank_of_section']} место из {s1['total_sections']}`**! |
+| **3. `2024-09-06`** | **Действие A — Мгновенный Online Re-Scoring (без переобучения)** | Флаг **`urgent_dispatch = True` (`АВАРИЙНЫЙ ВЫЕЗД`)**, чистые вероятности: `risk_3m = {s3['risk_score_3m']}`, `risk_12m = {s3['risk_score_12m']}`, участок выведен на **`#{s3['rank_of_section']} место из {s1['total_sections']}`**! |
 | **4. `2024-09-11`** | Капитальная замена участка (`12 м`, стенка `7.0 мм`) + Re-Score | Аварийный статус снят, `risk_3m` снизился до **`{s4['risk_score_3m']}`**, **Ранг снизился до `#{s4['rank_of_section']}`** |
 | **5. `2025-01-01`** | **Действие B — Пакетное переобучение и активация `v2`** | Роль `manager` -> `HTTP 403`; `admin` переключил реестр на `predict_v2_2024_closed_loop` (`{s5['activated_v2_algorithm']}`) |
 

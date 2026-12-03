@@ -318,10 +318,13 @@ def _compute_priority_tier(leak_flag: np.ndarray, leak_conf: np.ndarray, noise_d
 
 def _score_predict_dataframe(
     rt: RuntimeState, df: pd.DataFrame
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, str, str]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, str, str, str, str]:
     """
     Векторизованный расчёт калиброванных вероятностей отказа на 3 и 12 мес.
-    Возвращает НЕОКРУГЛЁННЫЕ float64 массивы (prob_3m, prob_12m, priority_tier) и метаданные модели.
+    - Квартальный прогноз (3м) всегда отдаётся от откалиброванной 3-месячной головы DualBranchLSTM (без умножения бустинга).
+    - Годовой прогноз (12м) отдаётся от выбранной активной модели (v1 LogReg / v2 CatBoost / LSTM-12m).
+    - Правило «срочный выезд» выделено отдельно в priority_tier (urgent_dispatch) без искажения вероятностей.
+    Возвращает (p3, p12, tiers, mv_12m, algo_12m, mv_3m, algo_3m).
     """
     df = df.copy()
     df.columns = pd.Index([str(c) for c in df.columns], dtype="object")
@@ -329,45 +332,47 @@ def _score_predict_dataframe(
     leak_flag = df["latest_leak_detected"].fillna(0).to_numpy(dtype=np.float64)
     leak_conf = df["latest_leak_confidence"].fillna(0.0).to_numpy(dtype=np.float64)
     noise_db = df["night_noise_delta_db"].fillna(0.0).to_numpy(dtype=np.float64)
-    margin_r = df["residual_margin_ratio"].fillna(0.15).to_numpy(dtype=np.float64)
     tiers = _compute_priority_tier(leak_flag, leak_conf, noise_db)
 
-    if rt.active_model_version == "predict_lstm_v2" and rt.lstm_net is not None and rt.lstm_ckpt is not None:
-        feats = [str(c) for c in rt.lstm_ckpt.get("features", FIELD_ENRICHED_FEATURES)]
+    # 1. Квартальный горизонт (3 мес.): строго от обученной и откалиброванной 3-месячной головы DualBranchLSTM
+    lstm_logits: np.ndarray | None = None
+    if rt.lstm_net is not None and rt.lstm_ckpt is not None:
+        lstm_feats = [str(c) for c in rt.lstm_ckpt.get("features", FIELD_ENRICHED_FEATURES)]
         max_date = str(df["as_of_date"].max())[:10] if "as_of_date" in df.columns else "2024-09-01"
-        hist_df = rt.offline_store.get_past_history_up_to(max_date)
+        single_sid = str(df["sys_id"].iloc[0]) if (len(df) == 1 and "sys_id" in df.columns) else None
+        hist_df = rt.offline_store.get_past_history_up_to(max_date, sys_id=single_sid)
         seq = build_historical_sequences(df, hist_df)
-        stat = rt.lstm_ckpt["scaler"].transform(df[feats].fillna(0.0).to_numpy(dtype=np.float32))
+        stat = rt.lstm_ckpt["scaler"].transform(df[lstm_feats].fillna(0.0).to_numpy(dtype=np.float32))
         with torch.no_grad():
-            logits = rt.lstm_net(torch.from_numpy(seq), torch.from_numpy(stat.astype(np.float32))).numpy()
-        p3 = rt.lstm_ckpt["cal_3m"].predict_proba(logits[:, [0]])[:, 1].astype(np.float64)
-        p12 = rt.lstm_ckpt["cal_12m"].predict_proba(logits[:, [1]])[:, 1].astype(np.float64)
-        algo_name = "DualBranchLSTM_calibrated"
+            lstm_logits = rt.lstm_net(torch.from_numpy(seq), torch.from_numpy(stat.astype(np.float32))).numpy()
+        p3 = np.clip(rt.lstm_ckpt["cal_3m"].predict_proba(lstm_logits[:, [0]])[:, 1].astype(np.float64), 0.0001, 0.9999)
+        mv_3m = "predict_lstm_v2"
+        algo_3m = "DualBranchLSTM_calibrated_3m"
+    else:
+        scores_fb = [compute_physics_heuristic_prob(row) for _, row in df.iterrows()]
+        p3 = np.array([s[0] for s in scores_fb], dtype=np.float64)
+        mv_3m = "gost_physics_3m"
+        algo_3m = "gost_physics_heuristic"
+
+    # 2. Годовой горизонт (12 мес.): от выбранной активной модели из реестра
+    if rt.active_model_version == "predict_lstm_v2" and lstm_logits is not None and rt.lstm_ckpt is not None:
+        p12 = np.clip(rt.lstm_ckpt["cal_12m"].predict_proba(lstm_logits[:, [1]])[:, 1].astype(np.float64), 0.0001, 0.9999)
+        mv_12m = "predict_lstm_v2"
+        algo_12m = "DualBranchLSTM_calibrated_12m"
     elif rt.active_predict_bundle is not None:
         feats = [str(c) for c in rt.active_predict_bundle["features"]]
         model = rt.active_predict_bundle["model"]
         x_in = df[feats].fillna(0.0).to_numpy(dtype=np.float64)
-        p12 = model.predict_proba(x_in)[:, 1].astype(np.float64)
-        thin_factor = np.clip(0.28 + 0.85 * np.maximum(0.0, 0.12 - margin_r) + 0.025 * np.maximum(0.0, noise_db), 0.22, 0.85)
-        p3 = np.clip(p12 * thin_factor, 0.001, p12)
-        algo_name = str(rt.active_predict_bundle.get("algorithm", rt.active_algorithm))
+        p12 = np.clip(model.predict_proba(x_in)[:, 1].astype(np.float64), 0.0001, 0.9999)
+        mv_12m = rt.active_model_version
+        algo_12m = str(rt.active_predict_bundle.get("algorithm", rt.active_algorithm))
     else:
         scores = [compute_physics_heuristic_prob(row) for _, row in df.iterrows()]
-        p3 = np.array([s[0] for s in scores], dtype=np.float64)
         p12 = np.array([s[1] for s in scores], dtype=np.float64)
-        algo_name = "gost_physics_heuristic"
+        mv_12m = "gost_physics_heuristic"
+        algo_12m = "gost_physics_heuristic"
 
-    # Физический учёт уже открывшегося свища: напорная труба с подтверждённой течью имеет критический риск развития аварии
-    active_mask = (tiers == 1)
-    if np.any(active_mask):
-        days_insp = df["days_since_inspection"].fillna(9999.0).to_numpy(dtype=np.float64)[active_mask]
-        recency_term = 0.04 * np.exp(-days_insp / 5.0)
-        emerg_p3 = np.clip(0.80 + 0.12 * leak_conf[active_mask] + 0.003 * np.maximum(0.0, noise_db[active_mask]) + recency_term, 0.80, 0.994)
-        p3[active_mask] = np.maximum(p3[active_mask], emerg_p3)
-        p12[active_mask] = np.maximum(p12[active_mask], np.minimum(0.997, p3[active_mask] + 0.015))
-
-    p12 = np.maximum(p12, p3)
-    return p3, p12, tiers, rt.active_model_version, algo_name
+    return p3, p12, tiers, mv_12m, algo_12m, mv_3m, algo_3m
 
 
 def _tier_label(tier: int) -> str:
@@ -736,7 +741,7 @@ def demo_etl_overview(
                     if col in cached and cached[col] is not None:
                         feat_df.at[idx, col] = cached[col]
 
-    p3_arr, p12_arr, tiers_arr, _, _ = _score_predict_dataframe(rt, feat_df)
+    p3_arr, p12_arr, tiers_arr, _, _, _, _ = _score_predict_dataframe(rt, feat_df)
     feat_df["p3"] = p3_arr
     feat_df["p12"] = p12_arr
     feat_df["tier"] = tiers_arr
@@ -1213,9 +1218,11 @@ def predict_section_risk(
         rt.online_store.set_section_features(req.sys_id, {k: (None if pd.isna(v) else v) for k, v in feat_dict.items()})
 
     df_one = pd.DataFrame([feat_dict])
-    p3_arr, p12_arr, tiers_arr, model_ver, algo = _score_predict_dataframe(rt, df_one)
+    p3_arr, p12_arr, tiers_arr, mv_12m, algo_12m, mv_3m, algo_3m = _score_predict_dataframe(rt, df_one)
     _, heur_12m = compute_physics_heuristic_prob(df_one.iloc[0])
     tier = int(tiers_arr[0])
+    is_urgent = (tier == 1)
+    dispatch_dec = "URGENT_LEAK_DISPATCH" if is_urgent else "PLANNED_MAINTENANCE_QUEUE"
 
     is_pg = (rt.engine.dialect.name == "postgresql")
     now_dt = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
@@ -1231,7 +1238,7 @@ def predict_section_risk(
                 "sat": now_dt if is_pg else now_dt.strftime("%Y-%m-%d %H:%M:%S"),
                 "asof": dt.date.fromisoformat(req.as_of_date[:10]) if is_pg else req.as_of_date[:10],
                 "mode": req.scoring_mode,
-                "mv": model_ver,
+                "mv": mv_12m,
                 "pt": tier,
                 "r3": round(float(p3_arr[0]), 4),
                 "r12": round(float(p12_arr[0]), 4),
@@ -1243,11 +1250,17 @@ def predict_section_risk(
         as_of_date=req.as_of_date,
         scoring_mode=req.scoring_mode,
         priority_tier=tier,
+        urgent_dispatch=is_urgent,
+        dispatch_decision=dispatch_dec,
         priority_label=_tier_label(tier),
         feature_source=feat_source,
         feature_read_latency_ms=read_ms,
-        model_version=model_ver,
-        algorithm=algo,
+        model_version=mv_12m,
+        algorithm=algo_12m,
+        model_version_3m=mv_3m,
+        algorithm_3m=algo_3m,
+        model_version_12m=mv_12m,
+        algorithm_12m=algo_12m,
         risk_score_3m=round(float(p3_arr[0]), 4),
         risk_score_12m=round(float(p12_arr[0]), 4),
         gost_heuristic_score_12m=round(heur_12m, 4),
@@ -1301,7 +1314,7 @@ def predict_top_k(
                             df.at[idx, col] = cached[col]
                     sources.at[idx] = f"online_store:{rt.online_store.backend}"
 
-    p3_raw, p12_raw, tiers_arr, model_ver, algo = _score_predict_dataframe(rt, df)
+    p3_raw, p12_raw, tiers_arr, mv_12m, algo_12m, mv_3m, algo_3m = _score_predict_dataframe(rt, df)
     df["_raw_p3"] = p3_raw
     df["_raw_p12"] = p12_raw
     df["priority_tier"] = tiers_arr
@@ -1309,11 +1322,12 @@ def predict_top_k(
     df["risk_score_12m"] = np.round(p12_raw, 4)
     df["feature_source"] = sources
 
-    # Сортировка БЕЗ потери точности: в аварийном контуре (tier=1) свежие подтверждённые выезды бригад идут первыми
+    # Сортировка: правило urgent_dispatch (tier=1) всегда поднимает свежие подтверждённые утечки на #1, не искажая вероятности p3/p12
     days_insp_all = df["days_since_inspection"].fillna(9999.0).to_numpy(dtype=np.float64)
+    leak_conf_all = df["latest_leak_confidence"].fillna(0.0).to_numpy(dtype=np.float64)
     df["_sort_primary"] = np.where(
         df["priority_tier"] == 1,
-        10.0 + df["_raw_p3"] + 0.5 * np.exp(-days_insp_all / 4.0),
+        10.0 + 0.5 * np.exp(-days_insp_all / 4.0) + 0.3 * leak_conf_all + df["_raw_p3"],
         df["_raw_p12"],
     )
     df_sorted = df.sort_values(
@@ -1329,6 +1343,7 @@ def predict_top_k(
             rank=int(row["rank"]),
             sys_id=str(row["sys_id"]),
             priority_tier=t_val,
+            urgent_dispatch=(t_val == 1),
             priority_label=_tier_label(t_val),
             risk_score_12m=float(row["risk_score_12m"]),
             risk_score_3m=float(row["risk_score_3m"]),
@@ -1349,8 +1364,12 @@ def predict_top_k(
 
     return TopKResponse(
         as_of_date=as_of_date,
-        model_version=model_ver,
-        algorithm=algo,
+        model_version=mv_12m,
+        algorithm=algo_12m,
+        model_version_3m=mv_3m,
+        algorithm_3m=algo_3m,
+        model_version_12m=mv_12m,
+        algorithm_12m=algo_12m,
         total_sections_scored=len(df_sorted),
         emergency_count=emerg_cnt,
         top_k=top_items,

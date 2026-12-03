@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 from typing import Any
 
@@ -124,3 +125,82 @@ def scrape_regional_weather(
     if csv_fallback.exists():
         return pd.read_csv(csv_fallback)
     raise FileNotFoundError(f"Meteo HTML snapshot not found at {snapshot_path}")
+
+
+class _OpenMeteoRealHTMLParser(HTMLParser):
+    """Парсер верифицированного HTML-снимка открытого реанализа Open-Meteo ERA5."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.source_url: str = ""
+        self.captured_at_utc: str = ""
+        self._in_tbl = False
+        self._in_tbody = False
+        self._in_tr = False
+        self._in_td = False
+        self._cell: list[str] = []
+        self._row: list[str] = []
+        self.rows: list[list[str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        amap = dict(attrs)
+        if tag == "table" and amap.get("id") == "open-meteo-real-table":
+            self._in_tbl = True
+            self.source_url = str(amap.get("data-source-url") or "")
+            self.captured_at_utc = str(amap.get("data-captured-at") or "")
+        elif self._in_tbl and tag == "tbody":
+            self._in_tbody = True
+        elif self._in_tbl and self._in_tbody and tag == "tr":
+            self._in_tr = True
+            self._row = []
+        elif self._in_tr and tag == "td":
+            self._in_td = True
+            self._cell = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "td" and self._in_td:
+            self._in_td = False
+            self._row.append("".join(self._cell).strip())
+        elif tag == "tr" and self._in_tr:
+            self._in_tr = False
+            if len(self._row) >= 4:
+                self.rows.append(self._row[:4])
+        elif tag == "tbody" and self._in_tbody:
+            self._in_tbody = False
+        elif tag == "table" and self._in_tbl:
+            self._in_tbl = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_td:
+            self._cell.append(data)
+
+
+def load_real_open_meteo_reference(path: Path | None = None) -> dict[str, Any]:
+    """Читает верифицированный снимок открытого метеоисточника Open-Meteo ERA5 (.html или .json)."""
+    target = path or (SAMPLES_DIR / "open_meteo_real_2024.html")
+    if target.suffix.lower() == ".json":
+        raw = json.loads(target.read_text(encoding="utf-8"))
+        df = pd.DataFrame(raw["monthly_summary"])
+        return {
+            "source_url": str(raw["source_url"]),
+            "captured_at_utc": str(raw["captured_at_utc"]),
+            "location": str(raw.get("location", "")),
+            "monthly_df": df,
+        }
+
+    parser = _OpenMeteoRealHTMLParser()
+    parser.feed(target.read_text(encoding="utf-8"))
+    recs = [
+        {
+            "year_month": r[0],
+            "ambient_temp_mean_c": float(r[1]),
+            "freeze_thaw_days": int(float(r[2])),
+            "soil_frost_depth_cm": float(r[3]),
+        }
+        for r in parser.rows
+    ]
+    return {
+        "source_url": parser.source_url,
+        "captured_at_utc": parser.captured_at_utc,
+        "monthly_df": pd.DataFrame(recs),
+    }

@@ -32,13 +32,15 @@
 ![Архитектура ГидроКонтур-МЛ](docs/architecture.png)
 
 1. **PostgreSQL 16 (4 логических слоя + MLOps Registry)** — [`sql/schema.sql`](sql/schema.sql), [`sql/layers.sql`](sql/layers.sql), [`sql/queries.sql`](sql/queries.sql), [`src/etl_pipeline.py`](src/etl_pipeline.py):
-   - **Layer 1 (`RAW`):** `raw_pipes`, `raw_events`, `raw_repairs`, `raw_inspections`, `raw_climate` (результат **WebScraping** регионального HTML-метеоархива по 6 гидрогеологическим зонам — [`src/data/weather_scraper.py`](src/data/weather_scraper.py)), `raw_wav_registry`.
-   - **Layer 2 (`CLEANED`):** `clean_pipes`, `clean_events`, `clean_repairs`, `clean_inspections` (импутация пропусков, фильтрация выбросов, дедупликация, проверка `recorded_at >= measured_at`).
+   - **Layer 1 (`RAW`):** `raw_pipes`, `raw_events`, `raw_repairs`, `raw_inspections`, `raw_climate` (результат **WebScraping** HTML-метеоархива по 6 гидрогеологическим зонам, дополненный верифицированным снимком реального открытого API Open-Meteo ERA5 за 2024 г. [`open_meteo_real_2024.html`](data/samples/open_meteo_real_2024.html) / [`open_meteo_real_capture_2024.json`](data/samples/open_meteo_real_capture_2024.json) с URL и UTC-меткой выгрузки — [`src/data/weather_scraper.py`](src/data/weather_scraper.py)), `raw_wav_registry`.
+   - **Layer 2 (`CLEANED`):** `clean_pipes`, `clean_events`, `clean_repairs`, `clean_inspections` (импутация пропусков, фильтрация выбросов, дедупликация, двойной фильтр времени `measured_at <= as_of_date AND recorded_at <= as_of_date`).
    - **Layer 3 (`ENRICHED`):** `enriched_pipe_sections` (отбраковочная толщина по ГОСТ 32388-2013, кольцевые мембранные напряжения, гидроупругая скорость Кортевега–Жуковского `c_K`, остаточный ресурс `RUL`).
    - **Layer 4 (`FEATURES` — Offline Feature Store):** `feat_predict_dataset` (`PK: sys_id, as_of_date`, хранимая функция `build_features_as_of()`), исключающая утечку из будущего.
 2. **Redis 7 Online Feature Store (`< 50 мс`)** — [`src/feature_store/online_store.py`](src/feature_store/online_store.py): оперативное хранение векторов `gk:section:{sys_id}` и реестра `gk:pcm_registry` (с автоматическим локальным fallback для автономных unit-тестов).
-3. **Apache Kafka 3.8 (KRaft)** — [`streaming/producer.py`](streaming/producer.py), [`streaming/consumer.py`](streaming/consumer.py): топик `gidrokontur.monitor.telemetry`, `enable_auto_commit=False`, ручной `commit()` строго после транзакции в PostgreSQL и обновления Redis, идемпотентная дедупликация по `telemetry_id`.
-4. **FastAPI + Русскоязычная веб-панель + PyJWT RBAC + Docker Compose** — [`api/main.py`](api/main.py), [`api/static/index.html`](api/static/index.html), [`deployment/docker-compose.yml`](deployment/docker-compose.yml).
+3. **Apache Kafka 3.8 (KRaft)** — [`streaming/producer.py`](streaming/producer.py), [`streaming/consumer.py`](streaming/consumer.py): топик `gidrokontur.monitor.telemetry`, `enable_auto_commit=False`, ручной `commit()` и идемпотентное восстановление Redis при повторной доставке после сбоя.
+4. **FastAPI + Русскоязычная веб-панель + PyJWT RBAC + Docker Compose** — [`api/main.py`](api/main.py), [`api/static/index.html`](api/static/index.html), [`deployment/docker-compose.yml`](deployment/docker-compose.yml). В ответах API жёстко разделены модели по горизонтам: `risk_score_3m` всегда рассчитывается обученной `DualBranchLSTM` (3 мес.), `risk_score_12m` — выбранной годовой моделью (`CatBoost v2` / `LogReg v1` / `LSTM-12m`), а оперативное решение срочного выезда отдаётся отдельным флагом `urgent_dispatch`.
+
+> **Происхождение данных и карт веб-стенда:** все численные метрики моделей (`N = 6 000`) получены на воспроизводимом синтетическом стенде. Две визуализации в веб-стенде носят демонстрационный характер: (1) обезличенный метрический снэпшот распределительной сети 165,4 км (`api/static/heat_network_data.json`) без адресных и персональных данных; (2) секторальная сетка 250 × 250 м (`api/static/astana_water_map.html`) поверх открытой подложки `© OpenStreetMap contributors (ODbL)` без раскрытия подземной трассировки водоканала.
 
 ---
 
@@ -73,7 +75,7 @@
 | `lightgbm` | Default (`+field`) | `0.97` | `0.168` | `0.9047` | `0.7931` | `0.0751` | `+51.4%` |
 | `lightgbm` | Optuna + Calibrated | `1.00` | `0.171` | `0.9075` | `0.7994` | `0.0743` | `+52.0%` |
 
-### 3.3. Таблица Б — Итоговая слепая оценка зафиксированных моделей (`Blind Holdout 2024-12-31`, исходы 2025 г., `N = 6 000`)
+### 3.3. Таблица Б — Итоговая слепая оценка зафиксированных моделей (`Blind Holdout 2024-12-31`, исходы 2025 г., синтетический стенд `N = 6 000`)
 
 | Модель | Горизонт | Precision@100 | Recall@200 | Lift@100 | ROC-AUC | PR-AUC | Brier | Brier Skill |
 |---|---|---|---|---|---|---|---|---|
@@ -94,10 +96,10 @@
 
 | Этап и дата | Операция | Результат по участку `GK-SYS-001417` (`92.81 м`, `D=250 мм`, сталь) |
 |---|---|---|
-| **1. `2024-09-01`** | Базовый плановый рейтинг `predict_v1_2023` | `risk_3m = 0.2278`, `risk_12m = 0.8135`, **Ранг `#578 / 6000`**; запрос `engineer` -> `HTTP 403` |
+| **1. `2024-09-01`** | Базовый рейтинг (`12м: v1`, `3м: LSTM`) | `risk_3m = 0.2476`, `risk_12m = 0.8135`, `urgent_dispatch = False`, **Ранг `#578 / 6000`**; `engineer` -> `HTTP 403` |
 | **2. `2024-09-05`** | Полевая диагностика (`QA` + `Locate` + `Diagnose` + `Kafka`) | WAV: `PASS` (`3859.38 Гц`); `Locate`: `active_leak`, ТДОА `33.73 м` (истина `34.5 м`); `Diagnose`: `3.74 мм` (`ГОСТ h_crit = 2.692 мм`); логгер: `+8.1 дБ` |
-| **3. `2024-09-06`** | **Действие A — Мгновенный Online Re-Scoring (без переобучения)** | Статус **`АВАРИЙНЫЙ ВЫЕЗД`**, `risk_3m` вырос до **`0.9738`**, участок выведен на **`#1 место из 6000`**! |
-| **4. `2024-09-11`** | Капитальная замена участка (`12 м`, стенка `7.0 мм`) + Re-Score | Аварийный статус снят, `risk_3m` снизился до **`0.0075`**, **Ранг снизился до `#4449`** |
+| **3. `2024-09-06`** | **Действие A — Мгновенный Online Re-Scoring (без переобучения)** | Флаг **`urgent_dispatch = True` (`АВАРИЙНЫЙ ВЫЕЗД`)**, чистые вероятности: `risk_3m = 0.3986`, `risk_12m = 0.8299`, участок выведен на **`#1 место из 6000`**! |
+| **4. `2024-09-11`** | Капитальная замена участка (`12 м`, стенка `7.0 мм`) + Re-Score | Аварийный статус снят, `risk_3m` снизился до **`0.0155`**, **Ранг снизился до `#4449`** |
 | **5. `2025-01-01`** | **Действие B — Пакетное переобучение и активация `v2`** | Роль `manager` -> `HTTP 403`; `admin` переключил реестр на `predict_v2_2024_closed_loop` (`catboost_optuna_calibrated`) |
 
 ---

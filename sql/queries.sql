@@ -68,6 +68,7 @@ BEGIN
             night_noise_delta_db
         FROM clean_inspections
         WHERE measured_at <= v_cutoff_ts
+          AND recorded_at <= v_cutoff_ts
         ORDER BY sys_id, measured_at DESC
     ),
     ev_future AS (

@@ -552,7 +552,8 @@
           <span>1.3. Тепловая сеть с доступной архитектурой (трассировка вдоль застройки — 165,4 км)</span>
           <span class="badge b-ok">Полная ГИС-геометрия труб</span>
         </h2>
-        <div class="sub">Когда предприятие располагает доступной поучастковой схемой трассировки вдоль домов, модели ранжируют непосредственно каждый участок и секцию сети. Колесо мыши — масштаб, перетаскивание — панорамирование, клик по строке — приближение к участку.</div>
+        <div class="sub">Когда предприятие располагает доступной поучастковой схемой трассировки вдоль домов, модели ранжируют непосредственно каждый участок и секцию сети. Колесо мыши — масштаб, перетаскивание — панорамирование, клик по строке — приближение к участку.<br>
+        <span style="color:#7dd3fc;">Происхождение визуализации:</span> обезличенный метрический снэпшот локальной схемы распределительной сети (165,4 км) без персональных и адресных привязок; научные метрики ВКР измерены на синтетическом стенде 6 000 труб.</div>
 
         <div class="kpi-grid">
           <div class="kpi" style="background:var(--panel-alt); padding:11px 14px;"><div class="kpi-label">Протяжённость сети</div><div class="kpi-val" style="font-size:20px;">165,4 км</div></div>
@@ -607,7 +608,8 @@
           <a class="btn btn-outline" href="/static/astana_water_map.html" target="_blank">Открыть карту на весь экран ↗</a>
         </h2>
         <div class="sub">
-          Подземные сети водоканала являются объектом критической инфраструктуры (ДСП) и не передаются в публичный контур — поэтому ансамбль из 4 моделей (<b>Градиентный бустинг + Двухголовая LSTM годовая + LSTM квартальная + Сводный алгоритм</b>) прогнозирует наиболее аварийные городские квадраты <b>250 × 250 м</b> поверх открытой карты OpenStreetMap. Ниже — полная карта и таблица ТОП-20 перекрёстков.
+          Подземные сети водоканала являются объектом критической инфраструктуры (ДСП) и не передаются в публичный контур — поэтому ансамбль из 4 моделей (<b>Градиентный бустинг + Двухголовая LSTM годовая + LSTM квартальная + Сводный алгоритм</b>) прогнозирует наиболее аварийные городские квадраты <b>250 × 250 м</b> поверх открытой карты OpenStreetMap. Ниже — полная карта и таблица ТОП-20 перекрёстков.<br>
+          <span style="color:#7dd3fc;">Происхождение картографии:</span> открытая подложка <code>© OpenStreetMap contributors (ODbL)</code> с наложенной демонстрационной секторальной сеткой 250 × 250 м пилота без раскрытия подземной трассировки.
         </div>
         <iframe id="astana-iframe" src="/static/astana_water_map.html" loading="lazy" title="Карта ГКП Астана Су Арнасы" style="width:100%; height:780px; border:1px solid var(--border); border-radius:10px; background:#fff;"></iframe>
       </div>
@@ -1236,7 +1238,7 @@
       const d = await r.json();
       const hi = d.highlighted_section;
       document.getElementById("topk-caption").innerHTML =
-        `Срез: <b>${d.as_of_date}</b> · Модель: <b>${d.model_version}</b> (${d.algorithm}) · Проскорировано: <b>${d.total_sections_scored}</b> · Аварийных утечек: <b>${d.emergency_count}</b>` +
+        `Срез: <b>${d.as_of_date}</b> · Годовой (12м): <b>${d.model_version_12m}</b> (${d.algorithm_12m}) · Квартальный (3м): <b>${d.model_version_3m}</b> · Проскорировано: <b>${d.total_sections_scored}</b> · Срочных выездов (urgent_dispatch): <b>${d.emergency_count}</b>` +
         (hi ? ` · Позиция GK-SYS-001417: <b>#${hi.rank}</b> (3м=${hi.risk_score_3m}, 12м=${hi.risk_score_12m})` : "");
 
       const rows = [...d.top_k];
@@ -1244,9 +1246,9 @@
 
       document.getElementById("topk-tbody").innerHTML = rows.map(item => {
         const isHi = item.sys_id === "GK-SYS-001417";
-        const isEm = item.priority_tier === 1;
+        const isEm = Boolean(item.urgent_dispatch || item.priority_tier === 1);
         const cls = isEm ? "emerg-row" : (isHi ? "highlight-row" : "");
-        const badge = isEm ? `<span class="badge b-emerg">АВАРИЯ #1</span>` : `<span class="badge b-plan">Плановый</span>`;
+        const badge = isEm ? `<span class="badge b-emerg">СРОЧНЫЙ ВЫЕЗД</span>` : `<span class="badge b-plan">Плановый</span>`;
         return `<tr class="${cls}">
           <td><b>#${item.rank}</b></td><td><b>${item.sys_id}</b></td><td>${badge}</td>
           <td>${item.risk_score_3m.toFixed(4)}</td><td>${item.risk_score_12m.toFixed(4)}</td>

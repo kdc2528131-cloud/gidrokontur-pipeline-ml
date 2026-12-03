@@ -8,7 +8,7 @@ import pandas as pd
 from sqlalchemy import text
 
 from src.config import SAMPLES_DIR
-from src.data.weather_scraper import scrape_regional_weather
+from src.data.weather_scraper import load_real_open_meteo_reference, scrape_regional_weather
 from src.etl_pipeline import compute_features_dataframe, ensure_schema, get_db_engine, run_full_etl
 from src.models.predict_lstm import SEQ_FEATURE_COLS, build_historical_sequences
 
@@ -20,6 +20,13 @@ def test_weather_scraper_parses_html_zones_with_spatial_variance():
     # Внутри одного месяца циклы замерзания и глубина промерзания различаются между гидрогеологическими зонами
     jan = df_clim[df_clim["year_month"] == "2024-01"]
     assert float(jan["soil_frost_depth_cm"].std()) > 5.0
+
+    # Проверяем реальный верифицированный снимок открытого источника Open-Meteo ERA5 за 2024 г.
+    real_html = load_real_open_meteo_reference(SAMPLES_DIR / "open_meteo_real_2024.html")
+    real_json = load_real_open_meteo_reference(SAMPLES_DIR / "open_meteo_real_capture_2024.json")
+    assert "archive-api.open-meteo.com" in real_html["source_url"]
+    assert len(real_html["monthly_df"]) == 12 and len(real_json["monthly_df"]) == 12
+    assert real_html["captured_at_utc"] == real_json["captured_at_utc"]
 
 
 def test_point_in_time_no_future_leakage_and_lstm_sequences(tmp_path: Path):
@@ -62,6 +69,25 @@ def test_point_in_time_no_future_leakage_and_lstm_sequences(tmp_path: Path):
     assert float(row_before["min_thickness_ratio"]) == float(row_after["min_thickness_ratio"])
     # При этом у зонального климата на срезе ненулевая дисперсия
     assert float(f_after["zone_freeze_cycles_12m"].std()) > 1.0
+
+    # Проверка запоздалого акта: замер выполнен ДО среза (2024-08-28), но внесён в БД ПОСЛЕ (recorded_at = 2024-09-04)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO clean_inspections (inspection_id, sys_id, measured_at, recorded_at, module, "
+                "min_thickness_mm, leak_detected, leak_confidence, night_noise_delta_db, engineer_status, data_origin) "
+                "VALUES ('INSP-LATE-01', 'GK-SYS-001417', '2024-08-28 14:00:00', '2024-09-04 10:00:00', "
+                "'Locate', 2.5, 1, 0.99, 11.5, 'confirmed_leak_late_entry', 'test')"
+            )
+        )
+
+    f_before_entry = compute_features_dataframe(engine, "2024-09-01")
+    row_before_entry = f_before_entry[f_before_entry["sys_id"] == "GK-SYS-001417"].iloc[0]
+    assert int(row_before_entry["latest_leak_detected"]) == int(row_before["latest_leak_detected"])
+
+    f_after_entry = compute_features_dataframe(engine, "2024-09-05")
+    row_after_entry = f_after_entry[f_after_entry["sys_id"] == "GK-SYS-001417"].iloc[0]
+    assert int(row_after_entry["latest_leak_detected"]) == 1
 
     # Проверка построения реальных 4-шаговых последовательностей LSTM по прошлым срезам
     hist_all = pd.read_sql_table("feat_predict_dataset", engine)

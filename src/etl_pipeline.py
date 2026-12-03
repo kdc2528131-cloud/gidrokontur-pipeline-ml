@@ -386,10 +386,12 @@ def compute_features_dataframe(
     events["dt"] = pd.to_datetime(events["event_date"], format="mixed")
     repairs["dt"] = pd.to_datetime(repairs["repair_date"], format="mixed")
     inspections["dt"] = pd.to_datetime(inspections["measured_at"], format="mixed")
+    inspections["rec_dt"] = pd.to_datetime(inspections["recorded_at"], format="mixed")
 
     ev_past = events[events["dt"] <= cutoff_end]
     rep_past = repairs[repairs["dt"] <= cutoff_end]
-    insp_past = inspections[inspections["dt"] <= cutoff_end]
+    # Точечная временная целостность: акт обследования доступен модели только когда и замер выполнен, и акт внесён в БД
+    insp_past = inspections[(inspections["dt"] <= cutoff_end) & (inspections["rec_dt"] <= cutoff_end)]
 
     # Зональный климат за последние 12 месяцев до cutoff (имеет пространственную дисперсию по зонам!)
     clim_dt = pd.to_datetime(climate["year_month"] + "-01")
