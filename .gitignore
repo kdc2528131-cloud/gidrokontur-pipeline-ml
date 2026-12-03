@@ -28,3 +28,6 @@ catboost_info/
 # Raw drop zone (keep folder structure only)
 data/raw/*
 !data/raw/.gitkeep
+
+# Local university assignment PDF
+Требования к диплому*.pdf
