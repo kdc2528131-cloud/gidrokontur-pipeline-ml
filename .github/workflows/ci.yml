@@ -1,0 +1,43 @@
+name: GidroKontur-ML CI & Live Docker Stack
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  unit-and-docker-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit & integration test suite with coverage gate (>= 70%)
+        run: python -m pytest --cov=src --cov=api --cov=streaming --cov-fail-under=70 -v
+
+      - name: Start full 5-container stack (PostgreSQL 16 + Redis 7 + Kafka 3.8 + API + Worker)
+        run: |
+          docker compose -f deployment/docker-compose.yml config -q
+          docker compose -f deployment/docker-compose.yml up -d --build --wait
+
+      - name: Verify live PostgreSQL + Redis + Kafka backends and run 5-stage Closed-Loop E2E
+        run: |
+          curl -fsS http://127.0.0.1:8090/readyz | tee readyz.json
+          python -c "import json; d=json.load(open('readyz.json')); assert d['db_dialect']=='postgresql', d; assert d['online_store_backend']=='redis', d; assert d['kafka_backend']=='kafka', d; print('LIVE BACKENDS VERIFIED:', d['db_dialect'], d['online_store_backend'], d['kafka_backend'])"
+          python -m scripts.demo_single_section_loop --live-url http://127.0.0.1:8090
+
+      - name: Tear down Docker stack
+        if: always()
+        run: docker compose -f deployment/docker-compose.yml down -v

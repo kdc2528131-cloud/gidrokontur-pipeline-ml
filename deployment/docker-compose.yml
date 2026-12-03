@@ -1,0 +1,100 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gidrokontur-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gidrokontur}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gidrokontur_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-gidrokontur_db}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ../sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ../sql/queries.sql:/docker-entrypoint-initdb.d/02_queries.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gidrokontur} -d ${POSTGRES_DB:-gidrokontur_db}"]
+      interval: 8s
+      timeout: 5s
+      retries: 8
+
+  redis:
+    image: redis:7-alpine
+    container_name: gidrokontur-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 8s
+      timeout: 3s
+      retries: 6
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: gidrokontur-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 12s
+      timeout: 10s
+      retries: 8
+
+  api:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: gidrokontur-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-gidrokontur}:${POSTGRES_PASSWORD:-gidrokontur_dev_pass}@postgres:5432/${POSTGRES_DB:-gidrokontur_db}
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-key-gidrokontur-mlops-2026-secure-32b}
+      GIDROKONTUR_DEMO_PASSWORD: ${GIDROKONTUR_DEMO_PASSWORD:-gidrokontur-demo-2026}
+    ports:
+      - "127.0.0.1:${API_PORT:-8090}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/readyz"]
+      interval: 12s
+      timeout: 8s
+      retries: 8
+      start_period: 35s
+
+  streaming-consumer:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: gidrokontur-streaming-consumer
+    restart: unless-stopped
+    command: ["python", "-m", "streaming.consumer"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-gidrokontur}:${POSTGRES_PASSWORD:-gidrokontur_dev_pass}@postgres:5432/${POSTGRES_DB:-gidrokontur_db}
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pg_data:
+  redis_data:
