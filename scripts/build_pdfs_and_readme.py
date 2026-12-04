@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -478,7 +479,7 @@ def generate_report_pdf(
     story.append(Paragraph("Рисунок 3 — Прирост ROC-AUC на Validation 2024 (слева) и калибровочные кривые на слепом Holdout 2025 (справа).", st_cap))
 
     tab_b_rows = [
-        ["Климатологическая константа", "12 мес.", f"{cnst_m['precision_at_100']:.2f}", f"{cnst_m['recall_at_200']:.3f}", "1.00x", "0.5000", f"{cnst_m['pr_auc']:.4f}", f"{cnst_m['brier_score']:.4f}", "0.0%"],
+        ["Климатологическая константа", "12 мес.", f"{cnst_m['precision_at_100']:.2f}", f"{cnst_m['recall_at_200']:.3f}", f"{cnst_m['lift_at_100']:.2f}x", f"{cnst_m['roc_auc']:.4f}", f"{cnst_m['pr_auc']:.4f}", f"{cnst_m['brier_score']:.4f}", f"{cnst_m['brier_skill_score']*100:.2f}%"],
         ["Физическая эвристика ГОСТ 32388", "12 мес.", f"{heur_m['precision_at_100']:.2f}", f"{heur_m['recall_at_200']:.3f}", f"{heur_m['lift_at_100']}x", f"{heur_m['roc_auc']:.4f}", f"{heur_m['pr_auc']:.4f}", f"{heur_m['brier_score']:.4f}", f"{heur_m['brier_skill_score']*100:+.1f}%"],
         ["predict_v1_2023 (LogReg Calibrated)", "12 мес.", f"{v1_m['precision_at_100']:.2f}", f"{v1_m['recall_at_200']:.3f}", f"{v1_m['lift_at_100']}x", f"{v1_m['roc_auc']:.4f}", f"{v1_m['pr_auc']:.4f}", f"{v1_m['brier_score']:.4f}", f"{v1_m['brier_skill_score']*100:+.1f}%"],
         [f"predict_v2_2024 ({win_algo.upper()} Locked)", "12 мес.", f"{v2_m['precision_at_100']:.2f}", f"{v2_m['recall_at_200']:.3f}", f"{v2_m['lift_at_100']}x", f"{v2_m['roc_auc']:.4f}", f"{v2_m['pr_auc']:.4f}", f"{v2_m['brier_score']:.4f}", f"{v2_m['brier_skill_score']*100:+.1f}%"],
@@ -495,7 +496,7 @@ def generate_report_pdf(
 
     story.append(Paragraph(
         f"<b>Статистическая проверка H1–H4 и абляция синтетики:</b> парный блочный бутстрэп по 300 сегментам на одних и тех же обучающих данных 2021–2024 подтверждает статистически значимое превосходство нелинейного ансамбля v2 над переобученной LogReg: "
-        f"средний прирост dROC-AUC = <b>+{paired['mean_auc_diff']:.4f}</b> (95% ДИ: [{paired['ci95_low']:.4f}, {paired['ci95_high']:.4f}], p = {paired['p_value_one_sided']:.4f}). "
+        f"средний прирост dROC-AUC = <b>+{paired['mean_auc_diff']:.4f}</b> (95% ДИ: [{paired['ci95_low']:.4f}, {paired['ci95_high']:.4f}]). "
         f"Все ML-модели имеют положительный Brier Skill Score (у победителя Brier = {v2_m['brier_score']:.4f} против {cnst_m['brier_score']:.4f} у константы). "
         f"При полном удалении бинарного флага факта инспекции (has_field_inspection) модель сохраняет ROC-AUC = <b>{ab_pred['roc_auc']:.4f}</b>, доказывая отсутствие вырожденного подглядывания в расписание обходов. "
         f"В акустическом контуре по полному 4-фолдовому OOF-прогнозу: QA Gatekeeper OOF Acc = <b>{qa_m['oof_accuracy']:.3f}</b> (N={qa_m['oof_samples']}), 1D-CNN+BiLSTM OOF Acc = <b>{ac1_m['oof_accuracy']:.3f}</b>, 2D-CNN OOF Acc = <b>{ac2_m['oof_accuracy']:.3f}</b>, ансамбль Locate OOF Acc = <b>{loc_m['oof_accuracy']:.3f}</b> (N={loc_m['oof_samples']}), медианная ошибка ТДОА = <b>{loc_m['tdoa_median_error_m']} м</b>. "
@@ -802,7 +803,7 @@ def generate_presentation_pdf(
         f"• Константа: Brier = {cnst_m['brier_score']:.4f} | Эвристика ГОСТ 32388: ROC-AUC = {heur_m['roc_auc']:.4f}, Brier = {heur_m['brier_score']:.4f}.",
         f"• Baseline v1 (LogReg): ROC-AUC = {v1_m['roc_auc']:.4f}, Prec@100 = {v1_m['precision_at_100']:.2f}, Brier = {v1_m['brier_score']:.4f}.",
         f"• Победитель v2 ({win_algo.upper()}): ROC-AUC = {v2_m['roc_auc']:.4f}, PR-AUC = {v2_m['pr_auc']:.4f}, Prec@100 = {v2_m['precision_at_100']:.2f}, Brier = {v2_m['brier_score']:.4f}.",
-        f"• Парный бутстрэп v2 vs LogReg (2024): dAUC = +{paired['mean_auc_diff']:.4f} (p = {paired['p_value_one_sided']:.4f}); DualBranchLSTM 3м AUC = {lstm_3m['roc_auc']:.4f}.",
+        f"• Парный бутстрэп v2 vs LogReg (2024): dAUC = +{paired['mean_auc_diff']:.4f} (95% ДИ [{paired['ci95_low']:.4f}, {paired['ci95_high']:.4f}]); DualBranchLSTM 3м AUC = {lstm_3m['roc_auc']:.4f}.",
     ], "#0284c7")
     card(184 * mm, 14 * mm, 99 * mm, 47 * mm, "Дизайн A/B-пилота", [
         "• Кластеры: 300 segment_id (50/50).",
@@ -973,14 +974,14 @@ def generate_readme_md(out_md: Path, reg: dict[str, Any], loop_rep: dict[str, An
 
 | Модель | Горизонт | Precision@100 | Recall@200 | Lift@100 | ROC-AUC | PR-AUC | Brier | Brier Skill |
 |---|---|---|---|---|---|---|---|---|
-| `constant_climatology` (базовая частота) | 12 мес. | `{cnst_m['precision_at_100']:.2f}` | `{cnst_m['recall_at_200']:.3f}` | `1.00x` | `0.5000` | `{cnst_m['pr_auc']:.4f}` | `{cnst_m['brier_score']:.4f}` | `0.0%` |
+| `constant_climatology` (базовая частота) | 12 мес. | `{cnst_m['precision_at_100']:.2f}` | `{cnst_m['recall_at_200']:.3f}` | `{cnst_m['lift_at_100']:.2f}x` | `{cnst_m['roc_auc']:.4f}` | `{cnst_m['pr_auc']:.4f}` | `{cnst_m['brier_score']:.4f}` | `{cnst_m['brier_skill_score']*100:.2f}%` |
 | `gost_physics_heuristic` (ГОСТ 32388) | 12 мес. | `{heur_m['precision_at_100']:.2f}` | `{heur_m['recall_at_200']:.3f}` | `{heur_m['lift_at_100']}x` | `{heur_m['roc_auc']:.4f}` | `{heur_m['pr_auc']:.4f}` | `{heur_m['brier_score']:.4f}` | `{heur_m['brier_skill_score']*100:+.1f}%` |
 | `predict_v1_2023` (`LogReg Calibrated`) | 12 мес. | `{v1_m['precision_at_100']:.2f}` | `{v1_m['recall_at_200']:.3f}` | `{v1_m['lift_at_100']}x` | `{v1_m['roc_auc']:.4f}` | `{v1_m['pr_auc']:.4f}` | `{v1_m['brier_score']:.4f}` | `{v1_m['brier_skill_score']*100:+.1f}%` |
 | **`predict_v2_2024_closed_loop` (`{win_algo}` locked)** | **12 мес.** | **`{v2_m['precision_at_100']:.2f}`** | **`{v2_m['recall_at_200']:.3f}`** | **`{v2_m['lift_at_100']}x`** | **`{v2_m['roc_auc']:.4f}`** | **`{v2_m['pr_auc']:.4f}`** | **`{v2_m['brier_score']:.4f}`** | **`{v2_m['brier_skill_score']*100:+.1f}%`** |
 | `predict_lstm_v2` (`DualBranchLSTM`, 4 среза) | **3 мес.** | `{lstm_3m['precision_at_100']:.2f}` | `{lstm_3m['recall_at_200']:.3f}` | `{lstm_3m['lift_at_100']}x` | `{lstm_3m['roc_auc']:.4f}` | `{lstm_3m['pr_auc']:.4f}` | `{lstm_3m['brier_score']:.4f}` | `{lstm_3m['brier_skill_score']*100:+.1f}%` |
 | `predict_lstm_v2` (`DualBranchLSTM`, 4 среза) | 12 мес. | `{lstm_12m['precision_at_100']:.2f}` | `{lstm_12m['recall_at_200']:.3f}` | `{lstm_12m['lift_at_100']}x` | `{lstm_12m['roc_auc']:.4f}` | `{lstm_12m['pr_auc']:.4f}` | `{lstm_12m['brier_score']:.4f}` | `{lstm_12m['brier_skill_score']*100:+.1f}%` |
 
-Парный блочный бутстрэп по 300 сегментам между ансамблем `v2` и переобученной на том же окне `LogReg` подтверждает статистически значимый прирост `dROC-AUC = +{paired['mean_auc_diff']:.4f}` (`p = {paired['p_value_one_sided']:.4f}`).
+На синтетической контрольной выборке средний прирост ROC-AUC модели `v2` относительно переобученной на том же окне `LogReg` составил `+{paired['mean_auc_diff']:.4f}`. Парный блочный бутстрэп дал 95%-й доверительный интервал от `{paired['ci95_low']:.4f}` до `{paired['ci95_high']:.4f}`.
 
 ---
 
@@ -1051,6 +1052,7 @@ def build_all_docs() -> None:
 
     arch_png = DOCS_DIR / "architecture.png"
     generate_architecture_diagram(arch_png)
+    shutil.copyfile(arch_png, BASE_DIR / "api/static/architecture.png")
     figs = generate_report_figures(fig_tmp, reg, loop_rep)
     generate_report_pdf(DOCS_DIR / "report.pdf", arch_png, figs, reg, loop_rep)
     generate_presentation_pdf(DOCS_DIR / "presentation.pdf", arch_png, figs, reg, loop_rep)
