@@ -391,6 +391,13 @@ app = FastAPI(
     ),
 )
 
+@app.middleware("http")
+async def exclude_demo_from_search(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
