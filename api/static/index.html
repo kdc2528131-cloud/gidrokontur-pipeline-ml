@@ -429,6 +429,25 @@
         <div style="background:#ffffff; border-radius:10px; padding:12px; text-align:center;">
           <img src="/static/architecture.png" alt="Архитектура ГидроКонтур-МЛ" style="max-width:100%; height:auto; border-radius:6px;" />
         </div>
+        <section aria-labelledby="architecture-terms">
+          <h3 id="architecture-terms">Как читать схему: обозначения и переменные</h3>
+          <div class="grid-2">
+            <div class="step-box"><h4>Какие данные хранятся в PostgreSQL</h4>
+              <p><b>RAW — исходные записи.</b> <code>raw_pipes</code> — паспорта труб, <code>raw_events</code> — аварии, <code>raw_repairs</code> — ремонты, <code>raw_inspections</code> — обследования, <code>raw_climate</code> — погода, <code>raw_wav_registry</code> — реестр звукозаписей.</p>
+              <p><b>CLEANED</b> — проверенные записи без повторов. <b>ENRICHED</b> — записи с инженерными расчётами. <b>FEATURES</b> — признаки, по которым модель оценивает риск.</p>
+              <p><code>feat_predict_dataset</code> — таблица признаков. <b>PK</b> — первичный ключ строки: <code>sys_id</code> обозначает участок, <code>as_of_date</code> — дату, на которую собраны сведения. <code>measured_at</code> — когда измерили, <code>recorded_at</code> — когда внесли результат.</p></div>
+            <div class="step-box"><h4>Как измерение превращается в диагноз</h4>
+              <p><b>WAV</b> — файл звукозаписи. <b>АЦП</b> — аналого-цифровой преобразователь датчика. <b>QA</b> — контроль качества записи. <b>Anti-Replay</b> — проверка, подавали ли уже тот же сигнал. Для сравнения служит <code>pcm_sha256</code> — цифровой отпечаток отсчётов звука.</p>
+              <p><b>ТДОА (TDOA)</b> — разность времени прихода шума к двум датчикам. Вместе со скоростью волны <code>c_K</code> (м/с) она помогает определить место утечки.</p>
+              <p><b>УЗТ</b> — ультразвуковая толщинометрия. <code>UT_A</code> и <code>UT_B</code> — контрольные измерения толщины стенки. <code>h_crit</code> — расчётная критическая толщина (мм). <b>RUL</b> — оценка оставшегося срока службы.</p></div>
+            <div class="step-box"><h4>Как обновляется прогноз</h4>
+              <p><b>ETL</b> — загрузка исходных данных, их преобразование и запись в хранилище. <b>Feature Store</b> — хранилище признаков: PostgreSQL хранит историю, Redis быстро выдаёт последние значения. <b>Kafka</b> доставляет сообщения от датчиков обработчику.</p>
+              <p><b>MLOps</b> — обучение, проверка и ввод моделей в работу. <code>model_registry</code> хранит сведения об их версиях. <code>risk_score_3m</code> и <code>risk_score_12m</code> — оценки риска на три и двенадцать месяцев. <code>urgent_dispatch</code> — отдельный признак срочного выезда.</p></div>
+            <div class="step-box"><h4>Что распознают нейросети</h4>
+              <p><b>1D-CNN</b> — свёрточная сеть, ищущая характерные фрагменты в звуковой волне. <b>2D-CNN</b> ищет рисунок утечки на спектрограмме — карте энергии по времени и частоте.</p>
+              <p><b>LSTM</b> — нейросеть с памятью, учитывающая последовательность наблюдений. <b>BiLSTM</b> просматривает фрагмент уже записанного звука в обоих направлениях.</p></div>
+          </div>
+        </section>
       </div>
     </section>
 
