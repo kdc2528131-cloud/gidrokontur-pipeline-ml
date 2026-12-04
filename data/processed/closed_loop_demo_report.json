@@ -14,9 +14,9 @@
     "model_version_3m": "predict_lstm_v2",
     "priority_tier": 2,
     "urgent_dispatch": false,
-    "risk_score_3m": 0.2476,
-    "risk_score_12m": 0.8135,
-    "rank_of_section": 578,
+    "risk_score_3m": 0.2484,
+    "risk_score_12m": 0.8148,
+    "rank_of_section": 574,
     "total_sections": 6000
   },
   "stage_2_field_inspection_2024_09_05": {
@@ -56,7 +56,7 @@
       }
     },
     "online_store_backend": "in_memory_fallback",
-    "feature_store_write_latency_ms": 0.036
+    "feature_store_write_latency_ms": 0.063
   },
   "stage_3_online_rescore_after_leak_2024_09_06": {
     "action_type": "Action A: Online Re-Scoring (v1 12m + LSTM 3m without retraining)",
@@ -66,9 +66,9 @@
     "urgent_dispatch": true,
     "priority_label": "АВАРИЙНЫЙ ВЫЕЗД (активная утечка)",
     "feature_source": "online_store:in_memory_fallback",
-    "feature_read_latency_ms": 0.004,
-    "risk_score_3m": 0.3986,
-    "risk_score_12m": 0.8299,
+    "feature_read_latency_ms": 0.005,
+    "risk_score_3m": 0.3979,
+    "risk_score_12m": 0.8315,
     "rank_of_section": 1
   },
   "stage_4_online_rescore_after_repair_2024_09_11": {
@@ -77,16 +77,16 @@
     "model_version_3m": "predict_lstm_v2",
     "priority_tier": 2,
     "urgent_dispatch": false,
-    "risk_score_3m": 0.0155,
-    "risk_score_12m": 0.0268,
-    "rank_of_section": 4449
+    "risk_score_3m": 0.0157,
+    "risk_score_12m": 0.027,
+    "rank_of_section": 4434
   },
   "stage_5_deferred_batch_retraining_2025_01_01": {
     "action_type": "Action B: Deferred Batch Retraining & Model Registry Switch",
-    "v1_2025_risk_12m": 0.0271,
+    "v1_2025_risk_12m": 0.0273,
     "activated_v2_version": "predict_v2_2024_closed_loop",
     "activated_v2_algorithm": "catboost_optuna_calibrated",
-    "v2_2025_risk_3m": 0.015,
-    "v2_2025_risk_12m": 0.0759
+    "v2_2025_risk_3m": 0.0151,
+    "v2_2025_risk_12m": 0.0466
   }
 }

@@ -1,9 +1,9 @@
 {
-  "generated_at_utc": "2026-12-03 00:13:50",
-  "python_version": "3.14.5",
+  "generated_at_utc": "2026-12-04 00:49:16",
+  "python_version": "3.13.9",
   "library_versions": {
-    "numpy": "2.4.6",
-    "pandas": "3.0.3",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
     "scikit_learn": "1.8.0",
     "torch": "2.12.0+cpu"
   },
@@ -24,7 +24,7 @@
   "models": {
     "qa_gatekeeper": {
       "artifact": "qa_gatekeeper.joblib",
-      "sha256": "28c84e8ceccf7145",
+      "sha256": "e87bfc3fbfaa9478",
       "oof_accuracy": 1.0,
       "oof_f1_macro": 1.0,
       "oof_samples": 160
@@ -53,7 +53,7 @@
     },
     "diagnose_reg": {
       "artifact": "diagnose_reg.joblib",
-      "sha256": "849a802f66e28b92",
+      "sha256": "b9aa4cd7b41ec87d",
       "oof_samples": 135,
       "ablation_naive_nominal_mae_mm": 0.806,
       "ablation_acoustic_only_mae_mm": 0.526,
@@ -62,17 +62,17 @@
     "predict": {
       "predict_v1_2023": {
         "artifact": "predict_v1_2023.joblib",
-        "sha256": "46bc586b0c5fe70e",
+        "sha256": "3d3b494ecf57fbdd",
         "val_2023_metrics": {
           "precision_at_100": 0.93,
           "precision_at_200": 0.94,
           "recall_at_200": 0.1662,
           "lift_at_100": 4.93,
-          "roc_auc": 0.9149,
-          "pr_auc": 0.7963,
+          "roc_auc": 0.915,
+          "pr_auc": 0.7962,
           "brier_score": 0.0696,
           "brier_const": 0.153,
-          "brier_skill_score": 0.5449,
+          "brier_skill_score": 0.5452,
           "positive_rate": 0.1885
         },
         "holdout_2025_metrics": {
@@ -80,32 +80,32 @@
           "precision_at_200": 0.955,
           "recall_at_200": 0.1724,
           "lift_at_100": 5.2,
-          "roc_auc": 0.8916,
-          "pr_auc": 0.7607,
-          "brier_score": 0.0796,
+          "roc_auc": 0.8917,
+          "pr_auc": 0.7608,
+          "brier_score": 0.0795,
           "brier_const": 0.1506,
-          "brier_skill_score": 0.4716,
+          "brier_skill_score": 0.4723,
           "positive_rate": 0.1847,
           "roc_auc_ci95": [
-            0.8785,
+            0.8786,
             0.9039
           ]
         }
       },
       "predict_v2_best": {
         "artifact": "predict_v2_2024_closed_loop.joblib",
-        "sha256": "13aecf9e2adf2b76",
+        "sha256": "3c86e1d0b8a84038",
         "algorithm": "catboost",
         "locked_params": {
-          "iterations": 387,
-          "depth": 8,
-          "learning_rate": 0.02115911028812295,
-          "l2_leaf_reg": 9.539378708714796
+          "iterations": 274,
+          "depth": 7,
+          "learning_rate": 0.03923473832360788,
+          "l2_leaf_reg": 7.420535581224368
         },
         "paired_test_vs_logreg_2024": {
-          "mean_auc_diff": 0.0148,
-          "ci95_low": 0.0097,
-          "ci95_high": 0.0202,
+          "mean_auc_diff": 0.0153,
+          "ci95_low": 0.0104,
+          "ci95_high": 0.0205,
           "p_value_one_sided": 0.0
         },
         "ablation_without_inspection_flag": {
@@ -113,11 +113,11 @@
           "precision_at_200": 0.97,
           "recall_at_200": 0.1751,
           "lift_at_100": 5.25,
-          "roc_auc": 0.9072,
-          "pr_auc": 0.7945,
-          "brier_score": 0.0733,
+          "roc_auc": 0.9081,
+          "pr_auc": 0.7938,
+          "brier_score": 0.0731,
           "brier_const": 0.1506,
-          "brier_skill_score": 0.5129,
+          "brier_skill_score": 0.5145,
           "positive_rate": 0.1847
         }
       },
@@ -131,9 +131,9 @@
               "lift_at_100": 5.02,
               "roc_auc": 0.89,
               "pr_auc": 0.768,
-              "brier_score": 0.0807,
+              "brier_score": 0.0808,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.478,
+              "brier_skill_score": 0.4775,
               "positive_rate": 0.1912
             },
             "with_field_default": {
@@ -142,34 +142,34 @@
               "recall_at_200": 0.17,
               "lift_at_100": 5.02,
               "roc_auc": 0.8956,
-              "pr_auc": 0.78,
-              "brier_score": 0.0786,
+              "pr_auc": 0.7802,
+              "brier_score": 0.0787,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.4915,
+              "brier_skill_score": 0.4913,
               "positive_rate": 0.1912,
               "roc_auc_ci95": [
-                0.8841,
+                0.8842,
                 0.9079
               ]
             },
             "with_field_optuna": {
               "best_params": {
-                "C": 0.15818115105630723
+                "C": 0.08166855646723205
               },
               "metrics": {
                 "precision_at_100": 0.96,
-                "precision_at_200": 0.975,
-                "recall_at_200": 0.17,
+                "precision_at_200": 0.98,
+                "recall_at_200": 0.1709,
                 "lift_at_100": 5.02,
-                "roc_auc": 0.8964,
-                "pr_auc": 0.7803,
+                "roc_auc": 0.8968,
+                "pr_auc": 0.7801,
                 "brier_score": 0.0786,
                 "brier_const": 0.1546,
                 "brier_skill_score": 0.4919,
                 "positive_rate": 0.1912,
                 "roc_auc_ci95": [
-                  0.8848,
-                  0.9085
+                  0.8853,
+                  0.9087
                 ]
               }
             }
@@ -177,106 +177,106 @@
           "rf": {
             "passport_only": {
               "precision_at_100": 0.93,
-              "precision_at_200": 0.94,
-              "recall_at_200": 0.1639,
+              "precision_at_200": 0.925,
+              "recall_at_200": 0.1613,
               "lift_at_100": 4.86,
-              "roc_auc": 0.8919,
-              "pr_auc": 0.7463,
-              "brier_score": 0.0836,
+              "roc_auc": 0.8921,
+              "pr_auc": 0.7494,
+              "brier_score": 0.0833,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.459,
+              "brier_skill_score": 0.4613,
               "positive_rate": 0.1912
             },
             "with_field_default": {
-              "precision_at_100": 0.96,
-              "precision_at_200": 0.95,
-              "recall_at_200": 0.1656,
-              "lift_at_100": 5.02,
-              "roc_auc": 0.9029,
-              "pr_auc": 0.7831,
-              "brier_score": 0.0758,
+              "precision_at_100": 0.97,
+              "precision_at_200": 0.96,
+              "recall_at_200": 0.1674,
+              "lift_at_100": 5.07,
+              "roc_auc": 0.9023,
+              "pr_auc": 0.7834,
+              "brier_score": 0.076,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.5098,
+              "brier_skill_score": 0.5083,
               "positive_rate": 0.1912,
               "roc_auc_ci95": [
-                0.8915,
-                0.9145
+                0.8904,
+                0.9139
               ]
             },
             "with_field_optuna": {
               "best_params": {
-                "n_estimators": 263,
-                "max_depth": 9,
-                "min_samples_leaf": 4
+                "n_estimators": 251,
+                "max_depth": 11,
+                "min_samples_leaf": 7
               },
               "metrics": {
-                "precision_at_100": 0.97,
+                "precision_at_100": 0.96,
                 "precision_at_200": 0.95,
                 "recall_at_200": 0.1656,
-                "lift_at_100": 5.07,
-                "roc_auc": 0.9032,
-                "pr_auc": 0.7847,
+                "lift_at_100": 5.02,
+                "roc_auc": 0.9028,
+                "pr_auc": 0.7857,
                 "brier_score": 0.0753,
                 "brier_const": 0.1546,
                 "brier_skill_score": 0.5132,
                 "positive_rate": 0.1912,
                 "roc_auc_ci95": [
-                  0.8906,
-                  0.9153
+                  0.8907,
+                  0.9141
                 ]
               }
             }
           },
           "catboost": {
             "passport_only": {
-              "precision_at_100": 0.98,
-              "precision_at_200": 0.965,
-              "recall_at_200": 0.1683,
-              "lift_at_100": 5.13,
-              "roc_auc": 0.9043,
-              "pr_auc": 0.7832,
-              "brier_score": 0.0766,
+              "precision_at_100": 0.97,
+              "precision_at_200": 0.955,
+              "recall_at_200": 0.1665,
+              "lift_at_100": 5.07,
+              "roc_auc": 0.9032,
+              "pr_auc": 0.7797,
+              "brier_score": 0.0768,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.5045,
+              "brier_skill_score": 0.503,
               "positive_rate": 0.1912
             },
             "with_field_default": {
-              "precision_at_100": 0.98,
+              "precision_at_100": 0.96,
               "precision_at_200": 0.97,
               "recall_at_200": 0.1691,
-              "lift_at_100": 5.13,
-              "roc_auc": 0.906,
-              "pr_auc": 0.7952,
-              "brier_score": 0.0737,
+              "lift_at_100": 5.02,
+              "roc_auc": 0.9053,
+              "pr_auc": 0.7946,
+              "brier_score": 0.0739,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.5235,
+              "brier_skill_score": 0.522,
               "positive_rate": 0.1912,
               "roc_auc_ci95": [
-                0.8943,
-                0.9168
+                0.8931,
+                0.9164
               ]
             },
             "with_field_optuna": {
               "best_params": {
-                "iterations": 387,
-                "depth": 8,
-                "learning_rate": 0.02115911028812295,
-                "l2_leaf_reg": 9.539378708714796
+                "iterations": 274,
+                "depth": 7,
+                "learning_rate": 0.03923473832360788,
+                "l2_leaf_reg": 7.420535581224368
               },
               "metrics": {
-                "precision_at_100": 0.97,
-                "precision_at_200": 0.975,
-                "recall_at_200": 0.17,
-                "lift_at_100": 5.07,
-                "roc_auc": 0.9093,
+                "precision_at_100": 0.98,
+                "precision_at_200": 0.965,
+                "recall_at_200": 0.1683,
+                "lift_at_100": 5.13,
+                "roc_auc": 0.909,
                 "pr_auc": 0.799,
-                "brier_score": 0.0732,
+                "brier_score": 0.0731,
                 "brier_const": 0.1546,
-                "brier_skill_score": 0.5268,
+                "brier_skill_score": 0.5272,
                 "positive_rate": 0.1912,
                 "roc_auc_ci95": [
-                  0.8984,
-                  0.9204
+                  0.8979,
+                  0.9189
                 ]
               }
             }
@@ -284,54 +284,54 @@
           "lightgbm": {
             "passport_only": {
               "precision_at_100": 0.97,
-              "precision_at_200": 0.97,
-              "recall_at_200": 0.1691,
+              "precision_at_200": 0.96,
+              "recall_at_200": 0.1674,
               "lift_at_100": 5.07,
-              "roc_auc": 0.9011,
-              "pr_auc": 0.7775,
-              "brier_score": 0.0784,
+              "roc_auc": 0.9007,
+              "pr_auc": 0.776,
+              "brier_score": 0.0785,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.4929,
+              "brier_skill_score": 0.4925,
               "positive_rate": 0.1912
             },
             "with_field_default": {
-              "precision_at_100": 0.97,
-              "precision_at_200": 0.965,
-              "recall_at_200": 0.1683,
-              "lift_at_100": 5.07,
-              "roc_auc": 0.9047,
-              "pr_auc": 0.7931,
+              "precision_at_100": 1.0,
+              "precision_at_200": 0.97,
+              "recall_at_200": 0.1691,
+              "lift_at_100": 5.23,
+              "roc_auc": 0.9046,
+              "pr_auc": 0.794,
               "brier_score": 0.0751,
               "brier_const": 0.1546,
-              "brier_skill_score": 0.5142,
+              "brier_skill_score": 0.514,
               "positive_rate": 0.1912,
               "roc_auc_ci95": [
-                0.8936,
-                0.9157
+                0.8931,
+                0.915
               ]
             },
             "with_field_optuna": {
               "best_params": {
-                "n_estimators": 335,
-                "max_depth": 6,
+                "n_estimators": 322,
+                "max_depth": 5,
                 "num_leaves": 12,
-                "learning_rate": 0.066333139645336,
-                "min_child_samples": 40
+                "learning_rate": 0.024330217116001987,
+                "min_child_samples": 46
               },
               "metrics": {
-                "precision_at_100": 1.0,
-                "precision_at_200": 0.98,
-                "recall_at_200": 0.1709,
-                "lift_at_100": 5.23,
-                "roc_auc": 0.9075,
-                "pr_auc": 0.7994,
+                "precision_at_100": 0.98,
+                "precision_at_200": 0.965,
+                "recall_at_200": 0.1683,
+                "lift_at_100": 5.13,
+                "roc_auc": 0.9089,
+                "pr_auc": 0.7972,
                 "brier_score": 0.0743,
                 "brier_const": 0.1546,
-                "brier_skill_score": 0.5197,
+                "brier_skill_score": 0.5198,
                 "positive_rate": 0.1912,
                 "roc_auc_ci95": [
-                  0.8968,
-                  0.9182
+                  0.8978,
+                  0.9194
                 ]
               }
             }
@@ -369,14 +369,14 @@
           "precision_at_200": 0.955,
           "recall_at_200": 0.1724,
           "lift_at_100": 5.2,
-          "roc_auc": 0.8916,
-          "pr_auc": 0.7607,
-          "brier_score": 0.0796,
+          "roc_auc": 0.8917,
+          "pr_auc": 0.7608,
+          "brier_score": 0.0795,
           "brier_const": 0.1506,
-          "brier_skill_score": 0.4716,
+          "brier_skill_score": 0.4723,
           "positive_rate": 0.1847,
           "roc_auc_ci95": [
-            0.8785,
+            0.8786,
             0.9039
           ]
         },
@@ -392,50 +392,50 @@
           "brier_skill_score": 0.4772,
           "positive_rate": 0.1847,
           "roc_auc_ci95": [
-            0.8793,
+            0.8794,
             0.9048
           ]
         },
         "predict_v2_2024_closed_loop": {
           "precision_at_100": 0.97,
-          "precision_at_200": 0.975,
-          "recall_at_200": 0.176,
+          "precision_at_200": 0.97,
+          "recall_at_200": 0.1751,
           "lift_at_100": 5.25,
-          "roc_auc": 0.9076,
-          "pr_auc": 0.7955,
-          "brier_score": 0.0732,
+          "roc_auc": 0.9082,
+          "pr_auc": 0.7957,
+          "brier_score": 0.0727,
           "brier_const": 0.1506,
-          "brier_skill_score": 0.5141,
+          "brier_skill_score": 0.5175,
           "positive_rate": 0.1847,
           "roc_auc_ci95": [
-            0.8953,
-            0.9182
+            0.8963,
+            0.9185
           ]
         },
         "predict_lstm_v2": {
           "artifact": "predict_lstm_v2.pt",
           "3m": {
-            "precision_at_100": 0.34,
-            "precision_at_200": 0.33,
-            "recall_at_200": 0.1497,
-            "lift_at_100": 4.63,
-            "roc_auc": 0.8292,
-            "pr_auc": 0.2818,
-            "brier_score": 0.0578,
+            "precision_at_100": 0.36,
+            "precision_at_200": 0.32,
+            "recall_at_200": 0.1451,
+            "lift_at_100": 4.9,
+            "roc_auc": 0.8294,
+            "pr_auc": 0.2824,
+            "brier_score": 0.0577,
             "brier_const": 0.0681,
-            "brier_skill_score": 0.1519,
+            "brier_skill_score": 0.1528,
             "positive_rate": 0.0735
           },
           "12m": {
             "precision_at_100": 0.92,
-            "precision_at_200": 0.935,
-            "recall_at_200": 0.1688,
+            "precision_at_200": 0.94,
+            "recall_at_200": 0.1697,
             "lift_at_100": 4.98,
             "roc_auc": 0.8782,
-            "pr_auc": 0.7428,
-            "brier_score": 0.082,
+            "pr_auc": 0.7427,
+            "brier_score": 0.0819,
             "brier_const": 0.1506,
-            "brier_skill_score": 0.4551,
+            "brier_skill_score": 0.4561,
             "positive_rate": 0.1847
           }
         }

@@ -514,18 +514,15 @@
 
       <!-- 1.2 Модели ИИ: Градиентный бустинг и Двухголовая LSTM -->
       <div class="card">
-        <h2><span>1.2. Сравнение моделей прогнозирования: Градиентный бустинг (CatBoost + Optuna) и Двухголовая LSTM</span></h2>
+        <h2><span>1.2. Сравнение моделей прогнозирования: табличные модели и двухголовая LSTM</span></h2>
         <div class="sub">Все модели проверены однократно на слепом будущем 2025 г. (<code>N = 6 000</code>, аварийность <code>18,47%</code>) с вероятностной калибровкой (Brier Score строго лучше константы).</div>
 
         <div class="grid-2">
           <div class="step-box done" style="margin-bottom:0;">
             <span class="badge b-ok">Лидер табличного рейтинга · Optuna HPO</span>
-            <h3 style="margin-top:6px;">Градиентный бустинг (CatBoost v2 + Калибровка)</h3>
+            <h3 style="margin-top:6px;"><span id="winner-name">Годовая модель</span></h3>
             <div style="font-size:13px; color:#cbd5e1;">
-              • Слепой тест 2025: <b>ROC-AUC = 0.9076</b> (95% ДИ [0.8953; 0.9182]), <b>PR-AUC = 0.7955</b>.<br>
-              • Калибровка: <b>Brier Score = 0.0732</b> против константы 0.1507 (<b>улучшение BSS = +51.4%</b>).<br>
-              • Топ-100 ремонтных участков: <b>Precision@100 = 97.0%</b> (обогащение <b>Lift@100 = 5.25x</b>).<br>
-              • Парный блочный бутстрап против LogReg: прирост <b>ΔAUC = +0.0148</b> статистически значим (<b>p &lt; 0.0001</b>).
+              <span id="annual-result">Загрузка результатов проверки…</span>
             </div>
           </div>
           <div class="step-box" style="margin-bottom:0; border-left-color:#a855f7;">
@@ -533,8 +530,7 @@
             <h3 style="margin-top:6px;">Двухголовая нейросеть DualBranchLSTM (3 мес. и 12 мес.)</h3>
             <div style="font-size:13px; color:#cbd5e1;">
               • Читает реальные <b>4-летние последовательности</b> срезов трубы (2021–2024) + ветвь паспортной статики.<br>
-              • <b>Краткосрочная голова (3 мес.):</b> ROC-AUC = <b>0.8292</b>, Brier = <b>0.0578</b> &lt; константы 0.0681 (<b>BSS = +15.2%</b>).<br>
-              • <b>Годовая голова (12 мес.):</b> ROC-AUC = <b>0.8782</b>, PR-AUC = 0.7428, Brier = <b>0.0820</b> &lt; константы 0.1507 (<b>BSS = +45.5%</b>).<br>
+              <span id="lstm-result"></span><br>
               • Используется в консенсусе на картах вместе с Градиентным бустингом для устойчивости ранжирования.
             </div>
           </div>
@@ -877,6 +873,12 @@
       const cnst = hold.constant_climatology || {};
       const loc = benchmarkMetrics.locate_ensemble || {};
       if (v2.roc_auc) {
+        document.getElementById("winner-name").textContent = benchmarkMetrics.predict.predict_v2_best.algorithm + " v2 · годовой прогноз";
+        document.getElementById("annual-result").textContent = `ROC-AUC = ${v2.roc_auc} · PR-AUC = ${v2.pr_auc} · Brier = ${v2.brier_score} · Precision@100 = ${(100*v2.precision_at_100).toFixed(0)}% · Lift@100 = ${v2.lift_at_100}×`;
+        document.getElementById("lstm-result").textContent = ["3m","12m"].map((h,i) => {
+          const m=hold.predict_lstm_v2[h];
+          return `${i ? "Год" : "Квартал"}: ROC-AUC = ${m.roc_auc}, PR-AUC = ${m.pr_auc}, Brier = ${m.brier_score}`;
+        }).join(" · ");
         document.getElementById("kpi-auc").textContent = v2.roc_auc.toFixed(4);
         const ci = v2.roc_auc_ci95 ? `95% ДИ: [${v2.roc_auc_ci95[0]}, ${v2.roc_auc_ci95[1]}]` : "";
         document.getElementById("kpi-auc-sub").textContent = `PR-AUC = ${v2.pr_auc} · ${ci}`;
@@ -1150,16 +1152,14 @@
     function renderModelComparisonCharts() {
       const pred = (benchmarkMetrics.predict || {});
       const hold = pred.final_holdout_2024_12_31_outcomes_2025 || {};
-      const val = (pred.validation_selection_2024_01_01 || {}).candidates || {};
+      if (!hold.predict_v2_2024_closed_loop) return;
       const items = [
-        { name: "Константа", auc: 0.500, p100: (hold.constant_climatology || {}).precision_at_100 || 0.14, brier: (hold.constant_climatology || {}).brier_score || 0.1507, col: "#64748b" },
-        { name: "ГОСТ-эвр.", auc: (hold.gost_physics_heuristic || {}).roc_auc || 0.8486, p100: (hold.gost_physics_heuristic || {}).precision_at_100 || 0.90, brier: (hold.gost_physics_heuristic || {}).brier_score || 0.1294, col: "#f59e0b" },
-        { name: "LogReg v1", auc: (hold.predict_v1_2023 || {}).roc_auc || 0.8916, p100: (hold.predict_v1_2023 || {}).precision_at_100 || 0.96, brier: (hold.predict_v1_2023 || {}).brier_score || 0.0796, col: "#38bdf8" },
-        { name: "RF (Optuna)", auc: ((val.rf || {}).with_field_optuna || {}).metrics?.roc_auc || 0.9032, p100: ((val.rf || {}).with_field_optuna || {}).metrics?.precision_at_100 || 0.97, brier: ((val.rf || {}).with_field_optuna || {}).metrics?.brier_score || 0.0753, col: "#0ea5e9" },
-        { name: "LightGBM", auc: ((val.lightgbm || {}).with_field_optuna || {}).metrics?.roc_auc || 0.9075, p100: ((val.lightgbm || {}).with_field_optuna || {}).metrics?.precision_at_100 || 1.0, brier: ((val.lightgbm || {}).with_field_optuna || {}).metrics?.brier_score || 0.0743, col: "#818cf8" },
-        { name: "CatBoost v2", auc: (hold.predict_v2_2024_closed_loop || {}).roc_auc || 0.9076, p100: (hold.predict_v2_2024_closed_loop || {}).precision_at_100 || 0.97, brier: (hold.predict_v2_2024_closed_loop || {}).brier_score || 0.0732, col: "#22c55e" },
-        { name: "LSTM (12м)", auc: ((hold.predict_lstm_v2 || {})["12m"] || {}).roc_auc || 0.8782, p100: ((hold.predict_lstm_v2 || {})["12m"] || {}).precision_at_100 || 0.92, brier: ((hold.predict_lstm_v2 || {})["12m"] || {}).brier_score || 0.0820, col: "#a855f7" },
-      ];
+        ["Константа", hold.constant_climatology, "#64748b"],
+        ["ГОСТ-эвр.", hold.gost_physics_heuristic, "#f59e0b"],
+        ["LogReg v1", hold.predict_v1_2023, "#38bdf8"],
+        [pred.predict_v2_best.algorithm + " v2", hold.predict_v2_2024_closed_loop, "#22c55e"],
+        ["LSTM (12м)", hold.predict_lstm_v2["12m"], "#a855f7"],
+      ].map(([name, m, col]) => ({name, auc:m.roc_auc, p100:m.precision_at_100, brier:m.brier_score, col}));
 
       const c1 = document.getElementById("canvas-models-auc");
       if (c1 && c1.offsetParent) {
