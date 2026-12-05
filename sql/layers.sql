@@ -35,6 +35,9 @@ SELECT DISTINCT ON (p.element_id)
 FROM raw_pipes p CROSS JOIN medians m
 ORDER BY p.element_id
 ON CONFLICT (sys_id) DO UPDATE SET
+    material = EXCLUDED.material,
+    supply_diameter_mm = EXCLUDED.supply_diameter_mm,
+    insulation_type = EXCLUDED.insulation_type,
     route_length_m = EXCLUDED.route_length_m,
     construction_year = EXCLUDED.construction_year,
     nominal_thickness_mm = EXCLUDED.nominal_thickness_mm,
@@ -107,7 +110,7 @@ SELECT
     p.operating_pressure_mpa,
     GREATEST(1, 2026 - p.construction_year),
     p.nominal_thickness_mm,
-    ROUND(((p.operating_pressure_mpa * p.supply_diameter_mm) / (2.0 * 145.0 * 0.90 + p.operating_pressure_mpa) + 1.5)::numeric, 3),
+    calc.critical_mm,
     ROUND(((p.operating_pressure_mpa * p.supply_diameter_mm) / (2.0 * GREATEST(1.0, COALESCE(li.min_thickness_mm, p.nominal_thickness_mm * 0.88))))::numeric, 2),
     CASE
         WHEN p.material = 'hdpe' THEN 420.0
@@ -115,14 +118,32 @@ SELECT
         ELSE 1280.0
     END,
     COALESCE(li.min_thickness_mm, ROUND((p.nominal_thickness_mm * 0.88)::numeric, 2)),
-    ROUND((GREATEST(0.0, (COALESCE(li.min_thickness_mm, p.nominal_thickness_mm * 0.88)
-           - ((p.operating_pressure_mpa * p.supply_diameter_mm) / (2.0 * 145.0 * 0.90 + p.operating_pressure_mpa) + 1.5))) / 0.22 * 12.0)::numeric, 1),
+    ROUND((GREATEST(0.0, calc.wall_mm - calc.critical_mm) * 12.0 / mat.loss_per_year)::numeric, 1),
     COALESCE(zc.avg_cycles, 3.0),
     COALESCE(zc.era5_days_2024, 0.0)
 FROM clean_pipes p
 LEFT JOIN latest_insp li ON li.sys_id = p.sys_id
+CROSS JOIN LATERAL (
+    SELECT CASE p.material WHEN 'hdpe' THEN 22.0 WHEN 'cast_iron' THEN 95.0
+               WHEN 'galvanized_steel' THEN 140.0 ELSE 145.0 END AS allowable_mpa,
+           0.17 * CASE p.insulation_type WHEN 'ppu_foam' THEN 0.75 WHEN 'polymer_concrete' THEN 1.05
+                      WHEN 'mineral_wool' THEN 1.55 ELSE 1.35 END
+                * CASE WHEN 2026 - p.construction_year > 18 THEN 1.25 ELSE 1.0 END AS loss_per_year
+) mat
+CROSS JOIN LATERAL (
+    SELECT ROUND(((p.operating_pressure_mpa * p.supply_diameter_mm)
+                / (2.0 * mat.allowable_mpa * 0.90 + p.operating_pressure_mpa) + 1.5)::numeric, 3) AS critical_mm,
+           COALESCE(li.min_thickness_mm, ROUND((p.nominal_thickness_mm * 0.88)::numeric, 2)) AS wall_mm
+) calc
 LEFT JOIN zone_clim zc ON zc.climate_zone = p.climate_zone
 ON CONFLICT (sys_id) DO UPDATE SET
+    material = EXCLUDED.material,
+    insulation_type = EXCLUDED.insulation_type,
+    diameter_mm = EXCLUDED.diameter_mm,
+    operating_pressure_mpa = EXCLUDED.operating_pressure_mpa,
+    pipe_age_years_2026 = EXCLUDED.pipe_age_years_2026,
+    nominal_thickness_mm = EXCLUDED.nominal_thickness_mm,
+    critical_thickness_mm = EXCLUDED.critical_thickness_mm,
     latest_min_thickness_mm = EXCLUDED.latest_min_thickness_mm,
     hoop_stress_mpa = EXCLUDED.hoop_stress_mpa,
     estimated_rul_months = EXCLUDED.estimated_rul_months,

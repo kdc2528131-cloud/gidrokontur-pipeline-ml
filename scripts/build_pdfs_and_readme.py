@@ -1,13 +1,9 @@
-"""
-Генератор архитектурной диаграммы (docs/architecture.png), выпускного отчёта (docs/report.pdf),
-презентации защиты 16:9 (docs/presentation.pdf) и корневого README.md строго по фактическим
-метрикам из models/artifacts/model_registry.json и data/processed/closed_loop_demo_report.json.
+"""Создаёт черновики материалов защиты в var/document_drafts по сохранённым результатам экспериментов.
 """
 
 from __future__ import annotations
 
 import json
-import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -40,7 +36,7 @@ from reportlab.platypus import (
 )
 from sklearn.calibration import calibration_curve
 
-from src.config import BASE_DIR, DOCS_DIR, MODELS_DIR, PROCESSED_DIR, SAMPLES_DIR, VAR_DIR
+from src.config import MODELS_DIR, PROCESSED_DIR, SAMPLES_DIR, VAR_DIR
 from src.etl_pipeline import get_db_engine
 
 
@@ -1045,19 +1041,19 @@ docker compose -f deployment/docker-compose.yml up -d --build
 
 
 def build_all_docs() -> None:
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    drafts = VAR_DIR / "document_drafts"
+    drafts.mkdir(parents=True, exist_ok=True)
     fig_tmp = VAR_DIR / "report_figs"
     reg = json.loads((MODELS_DIR / "model_registry.json").read_text(encoding="utf-8"))
     loop_rep = json.loads((PROCESSED_DIR / "closed_loop_demo_report.json").read_text(encoding="utf-8"))
 
-    arch_png = DOCS_DIR / "architecture.png"
+    arch_png = drafts / "architecture.png"
     generate_architecture_diagram(arch_png)
-    shutil.copyfile(arch_png, BASE_DIR / "api/static/architecture.png")
     figs = generate_report_figures(fig_tmp, reg, loop_rep)
-    generate_report_pdf(DOCS_DIR / "report.pdf", arch_png, figs, reg, loop_rep)
-    generate_presentation_pdf(DOCS_DIR / "presentation.pdf", arch_png, figs, reg, loop_rep)
-    generate_readme_md(BASE_DIR / "README.md", reg, loop_rep)
-    print("Generated architecture.png, report.pdf, presentation.pdf, and README.md successfully.")
+    generate_report_pdf(drafts / "report.pdf", arch_png, figs, reg, loop_rep)
+    generate_presentation_pdf(drafts / "presentation.pdf", arch_png, figs, reg, loop_rep)
+    generate_readme_md(drafts / "README.md", reg, loop_rep)
+    print(f"Черновики сохранены в {drafts}")
 
 
 if __name__ == "__main__":

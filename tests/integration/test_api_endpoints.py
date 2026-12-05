@@ -55,6 +55,13 @@ def test_dashboard_ui_health_and_rbac_enforcement(isolated_client):
     mgr_hdr = _login(client, "manager@gidrokontur.local", pwd)
     adm_hdr = _login(client, "1@8131.ru", pwd)
 
+    overview = client.get("/api/v1/demo/etl-overview", headers=eng_hdr)
+    assert overview.status_code == 200
+    funnel = overview.json()["funnel"]
+    assert funnel["duplicates_removed"] == 24
+    assert funnel["missing_values_total"] == 180
+    assert funnel["outliers_corrected"] == 18
+
     assert client.post("/api/v1/predict/risk", headers=eng_hdr, json={"sys_id": "GK-SYS-001417"}).status_code == 403
     assert client.get("/api/v1/predict/top-k", headers=eng_hdr).status_code == 403
     assert client.post("/api/v1/models/activate", headers=mgr_hdr, json={"model_version": "predict_v2_2024_closed_loop"}).status_code == 403

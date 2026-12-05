@@ -1609,11 +1609,11 @@
       });
       if (!r.ok) return;
       const d = await r.json(), tr = d.trend_assessment;
-      document.getElementById("monitor-kafka-badge").textContent = `${d.kafka_backend} · ${tr.status}`;
+      document.getElementById("monitor-kafka-badge").textContent = `${d.producer_backend} · ${tr.status}`;
       document.getElementById("monitor-status-box").innerHTML = `
         <div class="step-box ${tr.alert ? "emerg" : "done"}">
           <span class="badge ${tr.alert ? "b-emerg" : "b-ok"}">${tr.status}</span>
-          Шина: <b>${d.kafka_backend}</b> · Прирост ночного шума: <b>+${tr.delta_db} дБ</b> · Сохранено в <code>${d.online_store_backend}</code>
+          Шина: <b>${d.producer_backend}</b> · Прирост ночного шума: <b>+${tr.delta_db} дБ</b> · Сохранено в <code>${d.online_store_backend}</code>
         </div>`;
     }
 

@@ -661,21 +661,25 @@ def demo_etl_overview(
         "material": "Материал",
         "laying_method": "Способ прокладки",
     }
+    unique_pipes = raw_df.loc[~dup_mask]
     miss_by_col = {
-        ru_name: int(raw_df[col].isna().sum())
-        for col, ru_name in col_ru.items()
-        if col in raw_df.columns and int(raw_df[col].isna().sum()) > 0
+        label: int(unique_pipes[col].isna().sum())
+        for col, label in col_ru.items()
+        if col in unique_pipes and unique_pipes[col].isna().any()
     }
-    if not miss_by_col:
-        miss_by_col = {"Пропуски не найдены": 0}
-
-    outlier_mask = (
-        (raw_df["route_length_m"] <= 0)
-        | (raw_df["route_length_m"] > 1200)
-        | (raw_df["nominal_thickness_mm"] <= 0)
-        | (raw_df["operating_pressure_mpa"] <= 0)
-        | (raw_df["operating_pressure_mpa"] > 4.0)
-    ).fillna(False)
+    bounds = {
+        "route_length_m": (2, 1500),
+        "supply_diameter_mm": (25, 1400),
+        "return_diameter_mm": (25, 1400),
+        "construction_year": (1955, 2025),
+        "nominal_thickness_mm": (2, 30),
+        "operating_pressure_mpa": (0.2, 4),
+    }
+    outlier_fields = pd.DataFrame({
+        col: unique_pipes[col].notna() & ~unique_pipes[col].between(low, high)
+        for col, (low, high) in bounds.items()
+    })
+    outlier_mask = outlier_fields.any(axis=1)
 
     examples: list[dict[str, Any]] = []
     for _, r in raw_df[dup_mask].head(2).iterrows():
@@ -686,35 +690,18 @@ def demo_etl_overview(
             "raw_value": f"Повторная строка {r['element_id']}",
             "clean_value": "Дедупликация (оставлена 1 каноническая запись)",
         })
-    for _, r in raw_df[outlier_mask].head(3).iterrows():
+    for idx, r in unique_pipes[outlier_mask].head(3).iterrows():
         sid = str(r["element_id"])
-        c = clean_map.get(sid, {})
-        if pd.notna(r["route_length_m"]) and (r["route_length_m"] <= 0 or r["route_length_m"] > 1200):
-            examples.append({
-                "sys_id": sid,
-                "defect_type": "Физический выброс",
-                "field": "route_length_m",
-                "raw_value": f"{r['route_length_m']} м",
-                "clean_value": f"{c.get('route_length_m', '—')} м (восстановлено по сегменту)",
-            })
-        elif pd.notna(r["nominal_thickness_mm"]) and r["nominal_thickness_mm"] <= 0:
-            examples.append({
-                "sys_id": sid,
-                "defect_type": "Отрицательная стенка",
-                "field": "nominal_thickness_mm",
-                "raw_value": f"{r['nominal_thickness_mm']} мм",
-                "clean_value": f"{c.get('nominal_thickness_mm', '—')} мм (ГОСТ-сортамент)",
-            })
-        else:
-            examples.append({
-                "sys_id": sid,
-                "defect_type": "Аномальное давление",
-                "field": "operating_pressure_mpa",
-                "raw_value": f"{r['operating_pressure_mpa']} МПа",
-                "clean_value": f"{c.get('operating_pressure_mpa', '—')} МПа (регламент сети)",
-            })
-    check_na_cols = [c for c in col_ru if c in raw_df.columns]
-    na_any = raw_df[raw_df[check_na_cols].isna().any(axis=1)]
+        field = outlier_fields.columns[outlier_fields.loc[idx]].tolist()[0]
+        examples.append({
+            "sys_id": sid,
+            "defect_type": "Значение вне допустимого диапазона",
+            "field": field,
+            "raw_value": str(r[field]),
+            "clean_value": str(clean_map.get(sid, {}).get(field, "—")),
+        })
+    check_na_cols = [c for c in col_ru if c in unique_pipes.columns]
+    na_any = unique_pipes[unique_pipes[check_na_cols].isna().any(axis=1)]
     seen_na_cols: set[str] = set()
     for _, r in na_any.iterrows():
         if len([e for e in examples if e["defect_type"] == "Пропуск в паспорте"]) >= 4:

@@ -320,7 +320,7 @@ r3 = [
     loop_rep["stage_1_baseline_2024_09_01"]["risk_score_3m"],
     loop_rep["stage_3_online_rescore_after_leak_2024_09_06"]["risk_score_3m"],
     loop_rep["stage_4_online_rescore_after_repair_2024_09_11"]["risk_score_3m"],
-    0.04,
+    loop_rep["stage_5_deferred_batch_retraining_2025_01_01"]["v2_2025_risk_3m"],
 ]
 r12 = [
     loop_rep["stage_1_baseline_2024_09_01"]["risk_score_12m"],
