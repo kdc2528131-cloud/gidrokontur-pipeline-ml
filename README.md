@@ -129,8 +129,8 @@ docker compose -f deployment/docker-compose.yml up -d --build
 
 ## 6. Отчёт, презентация и исследовательские ноутбуки
 
-- [`docs/report.pdf`](docs/report.pdf) — выпускной технический отчёт (7 обязательных разделов по регламенту Иннополиса).
-- [`docs/presentation.pdf`](docs/presentation.pdf) — презентация защиты (12 слайдов 16:9).
+- [`docs/report.pdf`](docs/report.pdf) — пояснительная записка (13 страниц).
+- [`docs/presentation.pdf`](docs/presentation.pdf) — презентация для защиты (15 слайдов).
 - [`docs/architecture.png`](docs/architecture.png) — архитектурная схема 4 слоёв данных, Feature Store, Kafka и ML-контуров.
 - [`notebooks/01_data_preparation.ipynb`](notebooks/01_data_preparation.ipynb) — EDA, очистка пропусков/выбросов/дубликатов, WebScraping климата и проверка WAV QA.
 - [`notebooks/02_baseline_model.ipynb`](notebooks/02_baseline_model.ipynb) — климатологическая константа, эвристика ГОСТ 32388, калиброванный `LogReg v1` и ошибка ТДОА.

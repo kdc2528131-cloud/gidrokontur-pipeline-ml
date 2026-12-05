@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ГидроКонтур-МЛ — Инженерный стенд диагностики трубопроводов и замкнутый цикл MLOps</title>
+  <link rel="icon" type="image/svg+xml" href="/static/gidrokontur-icon.svg">
   <style>
     :root {
       --bg: #0b1220;
@@ -49,6 +50,7 @@
     }
     h1 { margin: 4px 0 5px; font-size: 23px; font-weight: 700; }
     .authors { font-size: 13px; color: var(--muted); }
+    .pills[hidden] { display: none; }
     .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .pill {
       background: rgba(56, 189, 248, 0.1);
@@ -355,18 +357,22 @@
             &nbsp;|&nbsp; Нормативы РФ: СП 124.13330.2012, СП 31.13330.2021, ГОСТ 32388-2013
           </div>
         </div>
-        <div style="display:flex; gap:10px;">
-          <a class="btn btn-outline" href="/docs" target="_blank">OpenAPI / Swagger</a>
-          <a class="btn btn-outline" href="/readyz" target="_blank">Статус (/readyz)</a>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <a class="btn btn-outline" href="/docs" target="_blank" rel="noopener">Документация API</a>
+          <button type="button" class="btn btn-outline" id="status-toggle" aria-controls="system-status" aria-expanded="false">Состояние платформы</button>
+          <a class="btn" href="/static/research.html">Исследования</a>
+          <a class="btn btn-outline" href="https://github.com/kdc2528131-cloud/gidrokontur-pipeline-ml" target="_blank" rel="noopener">Проект на GitHub</a>
         </div>
       </div>
 
-      <div class="pills">
-        <span class="pill">СУБД (4 слоя): <b id="st-db">проверка...</b></span>
-        <span class="pill">Online Feature Store: <b id="st-redis">проверка...</b></span>
-        <span class="pill">Шина событий: <b id="st-kafka">проверка...</b></span>
-        <span class="pill">Активная модель: <b id="st-model">...</b></span>
-        <span class="pill">RBAC: <b>PyJWT (engineer / manager / admin)</b></span>
+      <div id="system-status" hidden>
+        <p id="status-message" role="status">Проверяем готовность платформы…</p>
+        <div class="pills">
+          <span class="pill">База данных: <b id="st-db">проверка...</b></span>
+          <span class="pill">Хранилище признаков: <b id="st-redis">проверка...</b></span>
+          <span class="pill">Передача событий: <b id="st-kafka">проверка...</b></span>
+          <span class="pill">Активная модель: <b id="st-model">...</b></span>
+        </div>
       </div>
     </div>
   </header>
@@ -860,11 +866,21 @@
     }
 
     async function initDashboard() {
-      const r = await fetch("/readyz");
-      const d = await r.json();
-      document.getElementById("st-db").textContent = d.db_dialect === "postgresql" ? "PostgreSQL 16 (живая БД)" : "SQLite (локально)";
-      document.getElementById("st-redis").textContent = d.online_store_backend === "redis" ? "Redis 7 (< 1 мс)" : "In-Memory Fallback";
-      document.getElementById("st-kafka").textContent = d.kafka_backend === "kafka" ? "Apache Kafka 3.8 (KRaft)" : "In-Memory Bus";
+      let d;
+      const statusMessage = document.getElementById("status-message");
+      try {
+        const response = await fetch("/readyz");
+        if (!response.ok) throw new Error("Readiness check failed");
+        d = await response.json();
+        statusMessage.textContent = d.status === "ready" ? "Платформа готова к работе." : "Платформа пока не готова к работе.";
+      } catch {
+        statusMessage.textContent = "Не удалось проверить готовность платформы.";
+        document.querySelector("#system-status .pills").hidden = true;
+        return;
+      }
+      document.getElementById("st-db").textContent = d.db_dialect === "postgresql" ? "PostgreSQL" : (d.db_dialect || "нет данных");
+      document.getElementById("st-redis").textContent = d.online_store_backend === "redis" ? "Redis" : "В оперативной памяти";
+      document.getElementById("st-kafka").textContent = d.kafka_backend === "kafka" ? "Apache Kafka" : "В оперативной памяти";
       document.getElementById("st-model").textContent = `${d.active_predict_model} (${d.active_algorithm})`;
       highlightModelBtn(d.active_predict_model);
 
@@ -1701,6 +1717,12 @@
       }
     }
 
+    const statusToggle = document.getElementById("status-toggle");
+    const statusPanel = document.getElementById("system-status");
+    statusToggle.addEventListener("click", () => {
+      statusPanel.hidden = !statusPanel.hidden;
+      statusToggle.setAttribute("aria-expanded", String(!statusPanel.hidden));
+    });
     initDashboard();
   </script>
 </body>
