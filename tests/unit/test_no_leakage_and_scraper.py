@@ -128,3 +128,12 @@ def test_point_in_time_no_future_leakage_and_lstm_sequences(tmp_path: Path):
     # Ранний шаг (2021) и поздний шаг (2024) отличаются за счёт реальной истории накопленных событий и износа
     assert not (seq[0, 0, :] == seq[0, 3, :]).all()
     engine.dispose()
+
+
+def test_postgres_sql_parity_days_since_inspection():
+    from src.config import SQL_DIR
+
+    queries_sql = (SQL_DIR / "queries.sql").read_text(encoding="utf-8")
+    assert "GREATEST(0.0, COALESCE(EXTRACT(EPOCH FROM (v_cutoff_ts - last_insp_dt)) / 86400.0, 9999.0))" in queries_sql
+    assert "COALESCE(GREATEST(0.0," not in queries_sql
+    assert "COALESCE(cz.freeze_cycles_12m, 28.0)" in queries_sql

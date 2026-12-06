@@ -420,12 +420,12 @@
           <div class="flow-card">
             <div class="flow-num">3</div>
             <h3>Locate и Diagnose (Точный диагноз)</h3>
-            <div class="sub" style="margin:0;">Ансамбль 1D-CNN+BiLSTM и 2D-CNN распознаёт утечку, цифровой двойник ТДОА находит её координату (±0.66 м), а ГОСТ 32388 считает остаточный ресурс.</div>
+            <div class="sub" style="margin:0;">Ансамбль 1D-CNN+BiLSTM и 2D-CNN распознаёт утечку, корреляционный метод ТДОА оценивает её координату (медианная ошибка 0.66 м), а модуль Diagnose рассчитывает запас стенки и приближённый остаточный ресурс.</div>
           </div>
           <div class="flow-card">
             <div class="flow-num">4</div>
             <h3>Monitor и Замкнутый цикл (#1)</h3>
-            <div class="sub" style="margin:0;">Ночные логгеры шлют тренд шума в Kafka; при подтверждении утечки Redis без переобучения мгновенно ставит трубу на <b>#1 место</b> очереди ремонта.</div>
+            <div class="sub" style="margin:0;">Ночные логгеры шлют тренд шума в Kafka; при подтверждении утечки обновление признаков в Redis и диспетчерское правило срочного выезда без переобучения выводят участок на <b>#1 место</b> очереди ремонта.</div>
           </div>
         </div>
 
@@ -444,17 +444,17 @@
       <button class="big-btn active" id="big-btn-predict" onclick="openSection('predict')">
         <span class="big-btn-tag">Блок 1 · Таблицы, LSTM и Карты</span>
         <span class="big-btn-title">1. Predict: Предобработка (ETL), Бустинг + LSTM и Карты сетей</span>
-        <span class="big-btn-desc">Очистка «косяков» и парсинг погоды → Сравнение с DualBranchLSTM → Теплосеть (доступная архитектура 165.4 км) → Астана Су Арнасы (квадраты 250×250 м)</span>
+        <span class="big-btn-desc">Проверка качества паспортов и парсинг погоды → Сравнение с DualBranchLSTM → Теплосеть (синтетическая схема 165.4 км) → Сетка квадратов 250×250 м (демо)</span>
       </button>
       <button class="big-btn" id="big-btn-acoustic" onclick="openSection('acoustic')">
         <span class="big-btn-tag">Блок 2 · Полевая диагностика</span>
-        <span class="big-btn-title">2. Акустика и Физика: Шлюз WAV → 1D/2D-CNN → Двойник → ГОСТ</span>
+        <span class="big-btn-title">2. Акустика и Физика: Шлюз WAV → 1D/2D-CNN → ТДОА → Расчёт стенки</span>
         <span class="big-btn-desc">Аудиоплеер и входная фильтрация звука → Две ветви CNN и Решающая голова → Координата ТДОА → Разрез стенки ГОСТ 32388 и логгеры Kafka</span>
       </button>
       <button class="big-btn" id="big-btn-loop" onclick="openSection('loop')">
-        <span class="big-btn-tag">Блок 3 · Кульминация защиты</span>
+        <span class="big-btn-tag">Блок 3 · Сценарий замкнутого цикла</span>
         <span class="big-btn-title">3. Финал защиты: Замкнутый цикл MLOps и Живая очередь БД</span>
-        <span class="big-btn-desc">Запуск 5 этапов на участке GK-SYS-001417 (взлёт утечки на #1 место за &lt; 1 мс через Redis), переключение моделей и сетка полигона БД</span>
+        <span class="big-btn-desc">Запуск 5 этапов на участке GK-SYS-001417 (обновление признаков в Redis и вывод подтверждённой утечки на #1 место), переключение моделей и сетка полигона БД</span>
       </button>
     </div>
 
@@ -465,7 +465,7 @@
       <!-- 1.1 Предобработка и Парсинг погоды -->
       <div class="card">
         <h2><span>1.1. Предобработка данных и поиск дефектов выгрузки (ETL + WebScraping погоды)</span></h2>
-        <div class="sub">Блок 2 и 4.1 диплома: автоматический отлов дубликатов ГИС, пропусков и физических аномалий в сырой выгрузке (<code>Raw → Cleaned → Features</code>) + HTML-парсинг метеоархива по 6 районам.</div>
+        <div class="sub">Автоматическая проверка дубликатов ГИС, пропусков и значений вне допустимого диапазона в сырой выгрузке (<code>Raw → Cleaned → Features</code>) + HTML-парсинг метеоархива по 6 районам.</div>
         <div class="kpi-grid">
           <div class="kpi" style="background:var(--panel-alt);">
             <div class="kpi-label">Сырая выгрузка паспортов (Raw)</div>
@@ -485,7 +485,7 @@
           <div class="kpi" style="background:var(--panel-alt);">
             <div class="kpi-label">Исправлено физических выбросов</div>
             <div class="kpi-val" id="etl-out" style="color:#ef4444;">—</div>
-            <div class="kpi-note">Отрицательные длины, стенки, давление</div>
+            <div class="kpi-note">Длины &gt; 1 500 м и годы постройки &lt; 1955</div>
           </div>
           <div class="kpi" style="background:var(--panel-alt);">
             <div class="kpi-label">Чистых участков (Cleaned / Features)</div>
@@ -496,7 +496,7 @@
 
         <div class="grid-2" style="margin-bottom:0;">
           <div>
-            <h3>Реальные «косяки» сырых паспортов: «Было → Стало»</h3>
+            <h3>Примеры исправленных дефектов паспортов: «До → После»</h3>
             <div style="overflow-x:auto;">
               <table>
                 <thead>
@@ -536,7 +536,7 @@
             <span class="badge b-plan" style="background:rgba(168,85,247,0.2); color:#e9d5ff;">Последовательная нейросеть · Два горизонта</span>
             <h3 style="margin-top:6px;">Двухголовая нейросеть DualBranchLSTM (3 мес. и 12 мес.)</h3>
             <div style="font-size:13px; color:#cbd5e1;">
-              • Читает реальные <b>4-летние последовательности</b> срезов трубы (2021–2024) + ветвь паспортной статики.<br>
+              • Читает <b>4 последовательных среза</b> синтетической истории участка (2021–2024) + ветвь паспортной статики.<br>
               <span id="lstm-result"></span><br>
               • Используется в консенсусе на картах вместе с Градиентным бустингом для устойчивости ранжирования.
             </div>
@@ -613,7 +613,7 @@
       <!-- 1.4 Астана Су Арнасы — без доступной сети, прогноз по квадратам -->
       <div class="card">
         <h2>
-          <span>1.4. ГКП «Астана Су Арнасы» — без доступной сети, прогноз по квадратам 250 × 250 м (пилотное внедрение)</span>
+          <span>1.4. Секторальная карта 250 × 250 м (демонстрационный синтетический контур без раскрытия схемы сети)</span>
           <a class="btn btn-outline" href="/static/astana_water_map.html" target="_blank">Открыть карту на весь экран ↗</a>
         </h2>
         <div class="sub">
@@ -635,11 +635,11 @@
 
         <div class="form-row">
           <div style="flex:1; min-width:260px;">
-            <label>Эталонный полевой WAV-сигнал на сервере</label>
+            <label>Контрольный синтетический WAV-сигнал на сервере</label>
             <select id="wav-select" style="width:100%;" onchange="onWavChanged(this.value)"></select>
           </div>
           <div>
-            <label>Прослушать реальный звук трубы</label>
+            <label>Прослушать контрольную WAV-запись</label>
             <audio id="wav-audio-player" controls style="height:36px; vertical-align:middle;"></audio>
           </div>
           <button class="btn" onclick="runWavInspection()">▶ Анализировать весь акустический цикл</button>
@@ -705,7 +705,7 @@
 
       <!-- 2.3 Цифровой двойник трубы и ТДОА -->
       <div class="card">
-        <h2><span>2.3. Цифровой двойник участка и точная координата утечки (ТДОА на скорости Кортевега–Жуковского)</span></h2>
+        <h2><span>2.3. Схема участка и локализация утечки (ТДОА на скорости Кортевега–Жуковского)</span></h2>
         <div class="sub">Полосовая взаимная корреляция 200–4000 Гц с параболической субдискретной интерполяцией пика определяет место прорыва между камерами без вскрытия грунта (медианная ошибка по 45 утечкам — <b>0.66 м</b>).</div>
         <div class="grid-2" style="margin-bottom:0;">
           <div class="vis-box" style="margin-top:0;">
@@ -763,7 +763,7 @@
           <button class="btn" id="btn-run-loop" onclick="runClosedLoopDemo()">▶ Запустить все 5 этапов цикла вживую</button>
         </h2>
         <div class="sub">
-          Демонстрирует <b>Действие A</b> (мгновенная реакция на подтверждённую утечку через <b>Redis Online Store</b> без переобучения модели — труба взлетает с <b>#558</b> на <b>#1 место из 6 000</b>) и <b>Действие B</b> (плановый перезапуск модели <code>v1 LogReg → v2 CatBoost Optuna</code> по итогам года).
+          Демонстрирует <b>Действие A</b> (мгновенная реакция на подтверждённую утечку через <b>Redis Online Store</b> без переобучения модели — участок переходит с <b>#574</b> на <b>#1 место из 6 000</b> по правилу срочного выезда) и <b>Действие B</b> (плановый перезапуск модели <code>v1 LogReg → v2 CatBoost Optuna</code> по итогам года).
         </div>
         <div id="loop-chart-box" class="vis-box" style="display:none;"></div>
         <div id="loop-steps" style="margin-top:12px;">
@@ -905,7 +905,7 @@
         document.getElementById("kpi-lift").textContent = `Lift@100 = ${v2.lift_at_100}x · Recall@200 = ${(v2.recall_at_200 * 100).toFixed(1)}%`;
       }
       if (loc.tdoa_median_error_m !== undefined) {
-        document.getElementById("kpi-tdoa").textContent = `±${loc.tdoa_median_error_m} м`;
+        document.getElementById("kpi-tdoa").textContent = `${loc.tdoa_median_error_m} м`;
         document.getElementById("kpi-cnn").textContent = `Ансамбль 1D+2D CNN OOF Acc = ${(loc.oof_accuracy * 100).toFixed(1)}%`;
       }
 
