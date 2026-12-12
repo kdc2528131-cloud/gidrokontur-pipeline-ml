@@ -772,7 +772,7 @@ def demo_etl_overview(
     # Стабильное раскладывание участков по 6 квадратам в каждом районе
     num_part = feat_df["sys_id"].str.extract(r"(\d+)$")[0].fillna("0").astype(int)
     feat_df["grid_row"] = feat_df["climate_zone"].map(zone_to_row).fillna(0).astype(int)
-    feat_df["grid_col"] = num_part % 6
+    feat_df["grid_col"] = (num_part // 6) % 6
     feat_df["square_idx"] = feat_df["grid_row"] * 6 + feat_df["grid_col"]
 
     grid_cells: list[dict[str, Any]] = []

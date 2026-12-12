@@ -79,6 +79,7 @@
     }
     .btn:hover { opacity: 0.9; }
     .btn:disabled { opacity: 0.5; cursor: wait; }
+    .busy-dim { opacity: 0.55; pointer-events: none; transition: opacity 0.15s; }
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border);
@@ -778,11 +779,11 @@
             <button class="btn btn-outline" id="m-v1" onclick="switchModel('predict_v1_2023')">v1: LogReg</button>
             <button class="btn btn-outline" id="m-v2" onclick="switchModel('predict_v2_2024_closed_loop')">v2: CatBoost</button>
             <button class="btn btn-outline" id="m-lstm" onclick="switchModel('predict_lstm_v2')">DualBranchLSTM</button>
-            <button class="btn btn-outline" onclick="loadTopK(currentAsOf)">↻ Обновить</button>
+            <button class="btn btn-outline" id="m-refresh" onclick="refreshQueueAndGrid()">↻ Обновить</button>
           </div>
         </h2>
         <div class="sub">
-          Это <b>внутренний тестовый полигон из 6 000 труб в вашей живой БД PostgreSQL</b> (6 районов × 6 диспетчерских квадратов = 36 квадратов), внутри которого находится эталонная труба <code>GK-SYS-001417</code>. Сюда удобно смотреть после запуска 5 этапов: активная утечка появляется на первой строчке таблицы слева, а её сектор справа подсвечивается красным.
+          <b>Тестовый полигон из 6 000 участков в БД PostgreSQL</b> (6 гидрогеологических зон × 6 диспетчерских квадратов = 36 секторов); демонстрационный участок <code>GK-SYS-001417</code> находится в одном из секторов (отмечен <code>★</code>). При переключении модели или нажатии «Обновить» в реальном времени пересчитываются очередь приоритетов (слева) и тепловая карта 36 секторов (справа). После запуска всех 5 этапов цикла в блоке 3.1 (включая замену участка на этапе 4) риск <code>GK-SYS-001417</code> снижается до штатного уровня; красным со значком <code>🚨</code> выделяются сектора, содержащие участки с непогашенной подтверждённой утечкой (1-й эшелон — срочный выезд).
         </div>
 
         <div class="grid-2" style="margin-bottom:0;">
@@ -951,6 +952,9 @@
 
       renderEtlCharts();
       renderPolygonGrid();
+      if (selectedSquareIdx !== null && etlData.polygon_grid && etlData.polygon_grid[selectedSquareIdx]) {
+        selectPolySquare(selectedSquareIdx);
+      }
     }
 
     function renderEtlCharts() {
@@ -1026,7 +1030,7 @@
       document.getElementById("poly-detail-body").innerHTML =
         `<div style="margin-bottom:8px;">Средний риск 12м: <b>${(c.avg_risk_12m * 100).toFixed(1)}%</b> · Макс. риск 3м: <b>${(c.max_risk_3m * 100).toFixed(1)}%</b> · Аварийных: <b>${c.emergency_count}</b></div>` +
         `<table><thead><tr><th>Код участка</th><th>Материал</th><th>Риск 3м</th><th>Риск 12м</th><th>Эшелон</th></tr></thead><tbody>` +
-        c.top_pipes.map(p => `<tr class="${p.tier === 1 ? "emerg-row" : ""}"><td><b>${p.sys_id}</b></td><td>${p.material}</td><td>${p.risk_3m}</td><td>${p.risk_12m}</td><td>${p.tier === 1 ? "АВАРИЯ #1" : "План"}</td></tr>`).join("") +
+        c.top_pipes.map(p => `<tr class="${p.tier === 1 ? "emerg-row" : ""}"><td><b>${p.sys_id}</b></td><td>${p.material}</td><td>${p.risk_3m}</td><td>${p.risk_12m}</td><td>${p.tier === 1 ? "Срочный (эш. 1)" : "Плановый (эш. 2)"}</td></tr>`).join("") +
         `</tbody></table>`;
     }
 
@@ -1231,24 +1235,66 @@
       }
     }
 
+    let queueBusy = false;
+
+    function setQueueBusy(busy, statusText) {
+      queueBusy = busy;
+      ["m-v1", "m-v2", "m-lstm", "m-refresh"].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.disabled = busy;
+      });
+      const refBtn = document.getElementById("m-refresh");
+      if (refBtn) refBtn.textContent = busy ? "⏳ Расчёт..." : "↻ Обновить";
+      const tb = document.getElementById("topk-tbody");
+      const pg = document.getElementById("poly-grid");
+      if (tb) tb.classList.toggle("busy-dim", busy);
+      if (pg) pg.classList.toggle("busy-dim", busy);
+      if (busy) {
+        const cap = document.getElementById("topk-caption");
+        if (cap) cap.innerHTML = `⏳ ${statusText || "Пересчёт 6 000 участков в PostgreSQL и обновление 36 секторов..."}`;
+      }
+    }
+
     function highlightModelBtn(ver) {
       document.getElementById("m-v1").classList.toggle("active", ver === "predict_v1_2023");
       document.getElementById("m-v2").classList.toggle("active", ver === "predict_v2_2024_closed_loop");
       document.getElementById("m-lstm").classList.toggle("active", ver === "predict_lstm_v2");
     }
 
-    async function switchModel(version) {
-      await ensureTokens();
-      const r = await fetch("/api/v1/models/activate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.admin}` },
-        body: JSON.stringify({ model_version: version })
-      });
-      if (r.ok) {
-        const d = await r.json();
-        document.getElementById("st-model").textContent = `${d.activated_version} (${d.algorithm})`;
-        highlightModelBtn(d.activated_version);
+    async function switchModel(version, skipReload = false) {
+      if (!skipReload && queueBusy) return;
+      if (!skipReload) {
+        setQueueBusy(true, "Переключение модели и пересчёт 6 000 участков...");
+      }
+      try {
+        await ensureTokens();
+        const r = await fetch("/api/v1/models/activate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.admin}` },
+          body: JSON.stringify({ model_version: version })
+        });
+        if (r.ok) {
+          const d = await r.json();
+          document.getElementById("st-model").textContent = `${d.activated_version} (${d.algorithm})`;
+          highlightModelBtn(d.activated_version);
+          if (!skipReload) {
+            await Promise.all([loadTopK(currentAsOf), loadEtlOverview()]);
+          }
+        }
+      } finally {
+        if (!skipReload) {
+          setQueueBusy(false);
+        }
+      }
+    }
+
+    async function refreshQueueAndGrid() {
+      if (queueBusy) return;
+      setQueueBusy(true, "Обновление очереди из PostgreSQL и 36 секторов...");
+      try {
         await Promise.all([loadTopK(currentAsOf), loadEtlOverview()]);
+      } finally {
+        setQueueBusy(false);
       }
     }
 
@@ -1623,7 +1669,7 @@
       stepsEl.innerHTML = `<div class="step-box">Выполняется живая цепочка 5 этапов через PostgreSQL 16 + Redis 7 + Apache Kafka 3.8...</div>`;
       try {
         await ensureTokens();
-        await switchModel("predict_v1_2023");
+        await switchModel("predict_v1_2023", true);
         const rbacRes = await fetch("/api/v1/predict/risk", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2024-09-01" })
@@ -1678,12 +1724,17 @@
           headers: { "Authorization": `Bearer ${tokens.manager}` }
         })).json()).highlighted_section;
 
-        await switchModel("predict_v2_2024_closed_loop");
+        await switchModel("predict_v2_2024_closed_loop", true);
         const s5Risk = await (await fetch("/api/v1/predict/risk", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
           body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2025-01-01", scoring_mode: "batch_v2", use_online_store: false })
         })).json();
-        await Promise.all([loadTopK("2024-09-11"), loadEtlOverview()]);
+        setQueueBusy(true, "Обновление очереди и 36 секторов после 5 этапов...");
+        try {
+          await Promise.all([loadTopK("2024-09-11"), loadEtlOverview()]);
+        } finally {
+          setQueueBusy(false);
+        }
 
         const bars = [
           { lbl: "1. До выезда (01.09)", p3: s1.risk_score_3m, p12: s1.risk_score_12m, rk: `#${s1.rank}` },
