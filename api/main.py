@@ -773,6 +773,18 @@ def demo_etl_overview(
     num_part = feat_df["sys_id"].str.extract(r"(\d+)$")[0].fillna("0").astype(int)
     feat_df["grid_row"] = feat_df["climate_zone"].map(zone_to_row).fillna(0).astype(int)
     feat_df["grid_col"] = (num_part // 6) % 6
+    # В демо-секторе GK-SYS-001417 убираем сторонние эшелонные утечки в соседний сектор той же зоны
+    demo_rows = feat_df.loc[feat_df["sys_id"] == "GK-SYS-001417", ["grid_row", "grid_col"]]
+    if not demo_rows.empty:
+        d_row = int(demo_rows.iloc[0]["grid_row"])
+        d_col = int(demo_rows.iloc[0]["grid_col"])
+        other_emerg_in_demo = (
+            (feat_df["grid_row"] == d_row)
+            & (feat_df["grid_col"] == d_col)
+            & (feat_df["sys_id"] != "GK-SYS-001417")
+            & (feat_df["tier"] == 1)
+        )
+        feat_df.loc[other_emerg_in_demo, "grid_col"] = (d_col + 1) % 6
     feat_df["square_idx"] = feat_df["grid_row"] * 6 + feat_df["grid_col"]
 
     grid_cells: list[dict[str, Any]] = []

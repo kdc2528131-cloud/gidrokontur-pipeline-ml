@@ -80,6 +80,58 @@
     .btn:hover { opacity: 0.9; }
     .btn:disabled { opacity: 0.5; cursor: wait; }
     .busy-dim { opacity: 0.55; pointer-events: none; transition: opacity 0.15s; }
+    .loop-stepper { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .loop-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+    }
+    .loop-pill.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+    .loop-pill.alarm {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.24);
+      color: #fecaca;
+    }
+    .loop-pill.done {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.15);
+      color: #bbf7d0;
+    }
+    .live-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: rgba(56, 189, 248, 0.10);
+      font-size: 13px;
+      font-weight: 600;
+      color: #e0f2fe;
+    }
+    .live-banner.alarm {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.20);
+      color: #fecaca;
+    }
+    .blink-dots::after {
+      content: "";
+      display: inline-block;
+      width: 18px;
+      text-align: left;
+      animation: blinkDots 1.2s steps(4, end) infinite;
+    }
+    @keyframes blinkDots {
+      0%, 20% { content: ""; }
+      40% { content: "."; }
+      60% { content: ".."; }
+      80%, 100% { content: "..."; }
+    }
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border);
@@ -766,6 +818,7 @@
         <div class="sub">
           Демонстрирует <b>Действие A</b> (мгновенная реакция на подтверждённую утечку через <b>Redis Online Store</b> без переобучения модели — участок переходит с <b>#574</b> на <b>#1 место из 6 000</b> по правилу срочного выезда) и <b>Действие B</b> (плановый перезапуск модели <code>v1 LogReg → v2 CatBoost Optuna</code> по итогам года).
         </div>
+        <div id="loop-progress" style="display:none; margin-top:12px;"></div>
         <div id="loop-chart-box" class="vis-box" style="display:none;"></div>
         <div id="loop-steps" style="margin-top:12px;">
           <div class="step-box">Нажмите <b>«▶ Запустить все 5 этапов цикла вживую»</b> — система выполнит полный прогон через PostgreSQL 16 + Redis 7 + Apache Kafka 3.8 и покажет результат каждого этапа.</div>
@@ -924,9 +977,10 @@
       drawMonitorChart(47.2);
     }
 
-    async function loadEtlOverview() {
+    async function loadEtlOverview(asOfDate) {
       await ensureTokens();
-      const r = await fetch(`/api/v1/demo/etl-overview?as_of_date=${currentAsOf}`, {
+      const dt = asOfDate || currentAsOf;
+      const r = await fetch(`/api/v1/demo/etl-overview?as_of_date=${dt}`, {
         headers: { "Authorization": `Bearer ${tokens.engineer}` }
       });
       if (!r.ok) return;
@@ -955,6 +1009,12 @@
       if (selectedSquareIdx !== null && etlData.polygon_grid && etlData.polygon_grid[selectedSquareIdx]) {
         selectPolySquare(selectedSquareIdx);
       }
+    }
+
+    function selectDemoSquare() {
+      if (!etlData || !etlData.polygon_grid) return;
+      const idx = etlData.polygon_grid.findIndex(c => c.contains_demo_pipe);
+      if (idx >= 0) selectPolySquare(idx);
     }
 
     function renderEtlCharts() {
@@ -1663,12 +1723,41 @@
         </div>`;
     }
 
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+    function renderLoopProgress(activeStep, statusMsg, isAlarm, withDots = true) {
+      const box = document.getElementById("loop-progress");
+      if (!box) return;
+      const titles = [
+        "1. До выезда",
+        "2. Акустика WAV",
+        "3. Утечка 🚨",
+        "4. Ремонт 12 м",
+        "5. Модель v2"
+      ];
+      box.style.display = "block";
+      const pills = titles.map((t, i) => {
+        const step = i + 1;
+        let cls = "loop-pill";
+        let prefix = "";
+        if (step < activeStep) { cls += " done"; prefix = "✓ "; }
+        else if (step === activeStep) { cls += isAlarm ? " alarm" : " active"; }
+        return `<span class="${cls}">${prefix}${t}</span>`;
+      }).join("");
+      const dotsCls = withDots ? "blink-dots" : "";
+      box.innerHTML = `<div class="loop-stepper">${pills}</div><div class="live-banner ${isAlarm ? "alarm" : ""}"><span class="${dotsCls}">${statusMsg}</span></div>`;
+    }
+
     async function runClosedLoopDemo() {
       const btn = document.getElementById("btn-run-loop"), stepsEl = document.getElementById("loop-steps"), chartBox = document.getElementById("loop-chart-box");
       btn.disabled = true;
-      stepsEl.innerHTML = `<div class="step-box">Выполняется живая цепочка 5 этапов через PostgreSQL 16 + Redis 7 + Apache Kafka 3.8...</div>`;
+      stepsEl.innerHTML = "";
+      chartBox.style.display = "none";
       try {
         await ensureTokens();
+
+        btn.textContent = "⏳ Этап 1 / 5...";
+        renderLoopProgress(1, "Выполняется этап 1 из 5: плановый прогноз v1 LogReg и проверка RBAC", false, true);
         await switchModel("predict_v1_2023", true);
         const rbacRes = await fetch("/api/v1/predict/risk", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
@@ -1677,19 +1766,28 @@
         const s1 = (await (await fetch("/api/v1/predict/top-k?as_of_date=2024-09-01&k=10&highlight_sys_id=GK-SYS-001417&use_online_overlay=false", {
           headers: { "Authorization": `Bearer ${tokens.manager}` }
         })).json()).highlighted_section;
+        await Promise.all([loadTopK("2024-09-01"), loadEtlOverview("2024-09-01")]);
+        selectDemoSquare();
+        stepsEl.innerHTML = `<div class="step-box done"><b>Этап 1 (2024-09-01, Baseline v1):</b> Участок в плановом обходе — <b>Ранг #${s1.rank} / 6 000</b> (риск 3м = ${s1.risk_score_3m}, 12м = ${s1.risk_score_12m}). Проверка RBAC для роли <code>engineer</code> → <b>HTTP ${rbacRes.status}</b>. Сектор ★ в штатном состоянии.</div>`;
+        await sleep(1000);
 
+        btn.textContent = "⏳ Этап 2 / 5...";
+        renderLoopProgress(2, "Выполняется этап 2 из 5: акустическая диагностика WAV (QA + Locate + Diagnose) и Kafka", false, true);
         const fd = new FormData();
         fd.append("file_name", "demo_gk_001417_leak.wav"); fd.append("sys_id", "GK-SYS-001417");
         fd.append("ut_a_mm", "4.2"); fd.append("ut_b_mm", "4.5"); fd.append("water_temp_c", "95.0");
         const wavD = await (await fetch("/api/v1/demo/inspect-sample-wav", {
           method: "POST", headers: { "Authorization": `Bearer ${tokens.engineer}` }, body: fd
         })).json();
-
         const monD = await (await fetch("/api/v1/monitor/loggers", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({ telemetry_id: "TEL-UI-" + Date.now(), sys_id: "GK-SYS-001417", observed_at: "2024-09-05 03:00:00", night_min_noise_db: 47.2, baseline_noise_db: 38.4 })
         })).json();
+        stepsEl.innerHTML += `<div class="step-box done"><b>Этап 2 (2024-09-05, Полевая диагностика):</b> QA WAV = <b>${wavD.qa.qa_status}</b>; Locate = <b>${(wavD.locate.class_probabilities.active_leak*100).toFixed(1)}%</b> в точке <b>${wavD.locate.tdoa.leak_x_m} м</b> (истина 34.5 м); Diagnose = <b>${wavD.diagnose.min_thickness_mm} мм</b>; Kafka = <b>+${monD.trend_assessment.delta_db} дБ</b>.</div>`;
+        await sleep(1000);
 
+        btn.textContent = "🚨 Этап 3 / 5...";
+        renderLoopProgress(3, "Выполняется этап 3 из 5: регистрация утечки в Redis Online Store", true, true);
         await fetch("/api/v1/inspections", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({
@@ -1700,7 +1798,6 @@
             as_of_rescore_date: "2024-09-06", repair_performed: false
           })
         });
-
         const s3Risk = await (await fetch("/api/v1/predict/risk", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
           body: JSON.stringify({ sys_id: "GK-SYS-001417", as_of_date: "2024-09-06", scoring_mode: "online_rescore", use_online_store: true })
@@ -1708,7 +1805,17 @@
         const s3 = (await (await fetch("/api/v1/predict/top-k?as_of_date=2024-09-06&k=15&highlight_sys_id=GK-SYS-001417&use_online_overlay=true", {
           headers: { "Authorization": `Bearer ${tokens.manager}` }
         })).json()).highlighted_section;
+        await Promise.all([loadTopK("2024-09-06"), loadEtlOverview("2024-09-06")]);
+        selectDemoSquare();
+        stepsEl.innerHTML += `<div class="step-box emerg"><b>Этап 3 (2024-09-06, Действие A — Redis Online Store без переобучения):</b> Чтение из <code>${s3Risk.feature_source}</code> за <b>${s3Risk.feature_read_latency_ms} мс</b>. Статус <b>АВАРИЙНЫЙ ВЫЕЗД</b>: риск 3м = <b>${s3.risk_score_3m}</b>, труба взлетела на <b>#${s3.rank} место из 6 000</b> — сектор ★ КВ-3.3 горит красным в блоке 3.2!</div>`;
+        for (let sec = 6; sec >= 1; sec--) {
+          btn.textContent = `🚨 Этап 3/5 (${sec} с)`;
+          renderLoopProgress(3, `🚨 Этап 3 (АВАРИЯ): GK-SYS-001417 на #${s3.rank}, сектор ★ КВ-3.3 красный в блоке 3.2! Переход к этапу 4 (ремонт) через ${sec} с`, true, false);
+          await sleep(1000);
+        }
 
+        btn.textContent = "⏳ Этап 4 / 5...";
+        renderLoopProgress(4, "Выполняется этап 4 из 5: выезд бригады, замена 12 м трубы и пересчёт риска", false, true);
         await fetch("/api/v1/inspections", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.engineer}` },
           body: JSON.stringify({
@@ -1723,7 +1830,11 @@
         const s4 = (await (await fetch("/api/v1/predict/top-k?as_of_date=2024-09-11&k=15&highlight_sys_id=GK-SYS-001417&use_online_overlay=true", {
           headers: { "Authorization": `Bearer ${tokens.manager}` }
         })).json()).highlighted_section;
+        stepsEl.innerHTML += `<div class="step-box done"><b>Этап 4 (2024-09-11, Замена патрубка 12 м, стенка 7.0 мм):</b> Флаг утечки сброшен, онлайн-пересчёт опустил риск 3м до <b>${s4.risk_score_3m}</b>, участок ушёл на <b>#${s4.rank} место</b>.</div>`;
+        await sleep(1200);
 
+        btn.textContent = "⏳ Этап 5 / 5...";
+        renderLoopProgress(5, "Выполняется этап 5 из 5: переключение реестра на модель v2 CatBoost и обновление полигона", false, true);
         await switchModel("predict_v2_2024_closed_loop", true);
         const s5Risk = await (await fetch("/api/v1/predict/risk", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tokens.manager}` },
@@ -1731,10 +1842,11 @@
         })).json();
         setQueueBusy(true, "Обновление очереди и 36 секторов после 5 этапов...");
         try {
-          await Promise.all([loadTopK("2024-09-11"), loadEtlOverview()]);
+          await Promise.all([loadTopK("2024-09-11"), loadEtlOverview("2024-09-11")]);
         } finally {
           setQueueBusy(false);
         }
+        selectDemoSquare();
 
         const bars = [
           { lbl: "1. До выезда (01.09)", p3: s1.risk_score_3m, p12: s1.risk_score_12m, rk: `#${s1.rank}` },
@@ -1757,14 +1869,11 @@
             <line x1="16" y1="112" x2="585" y2="112" stroke="#334155"/>
           </svg>`;
 
-        stepsEl.innerHTML = `
-          <div class="step-box done"><b>Этап 1 (2024-09-01, Baseline v1):</b> Участок в плановом обходе — <b>Ранг #${s1.rank} / 6 000</b> (риск 3м = ${s1.risk_score_3m}, 12м = ${s1.risk_score_12m}). Проверка RBAC для роли <code>engineer</code> → <b>HTTP ${rbacRes.status}</b>.</div>
-          <div class="step-box done"><b>Этап 2 (2024-09-05, Полевая диагностика):</b> QA WAV = <b>${wavD.qa.qa_status}</b>; Locate = <b>${(wavD.locate.class_probabilities.active_leak*100).toFixed(1)}%</b> в точке <b>${wavD.locate.tdoa.leak_x_m} м</b> (истина 34.5 м); Diagnose = <b>${wavD.diagnose.min_thickness_mm} мм</b>; Kafka = <b>+${monD.trend_assessment.delta_db} дБ</b>.</div>
-          <div class="step-box emerg"><b>Этап 3 (2024-09-06, Действие A — Redis Online Store без переобучения):</b> Чтение из <code>${s3Risk.feature_source}</code> за <b>${s3Risk.feature_read_latency_ms} мс</b>. Статус <b>АВАРИЙНЫЙ ВЫЕЗД</b>: риск 3м = <b>${s3.risk_score_3m}</b>, труба взлетела на <b>#${s3.rank} место из 6 000</b>!</div>
-          <div class="step-box done"><b>Этап 4 (2024-09-11, Замена патрубка 12 м, стенка 7.0 мм):</b> Флаг утечки сброшен, онлайн-пересчёт опустил риск 3м до <b>${s4.risk_score_3m}</b>, участок ушёл на <b>#${s4.rank} место</b>.</div>
-          <div class="step-box done"><b>Этап 5 (2025-01-01, Действие B — Переключение реестра):</b> Активирована замороженная модель <code>predict_v2_2024_closed_loop</code> (${s5Risk.algorithm}); итоговый риск 12м = <b>${s5Risk.risk_score_12m}</b>.</div>`;
+        stepsEl.innerHTML += `<div class="step-box done"><b>Этап 5 (2025-01-01, Действие B — Переключение реестра):</b> Активирована замороженная модель <code>predict_v2_2024_closed_loop</code> (${s5Risk.algorithm}); итоговый риск 12м = <b>${s5Risk.risk_score_12m}</b>. Сектор ★ КВ-3.3 снова в штатном состоянии.</div>`;
+        renderLoopProgress(6, "✅ Все 5 этапов замкнутого цикла MLOps выполнены: авария устранена, сектор ★ КВ-3.3 в штатном режиме, активна модель v2 CatBoost.", false, false);
       } finally {
         btn.disabled = false;
+        btn.textContent = "▶ Запустить все 5 этапов цикла вживую";
       }
     }
 
