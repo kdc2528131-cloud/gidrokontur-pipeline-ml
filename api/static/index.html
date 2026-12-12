@@ -1013,8 +1013,8 @@
           : r > 0.25 ? "rgba(245, 158, 11, 0.20)" : r > 0.16 ? "rgba(56, 189, 248, 0.16)" : "rgba(34, 197, 94, 0.14)";
         return `<div class="poly-cell ${cell.emergency_count > 0 ? "emerg" : ""} ${selectedSquareIdx === idx ? "selected" : ""}" style="background:${bg};" onclick="selectPolySquare(${idx})">
           <div style="display:flex; justify-content:space-between; font-weight:700;">
-            <span>${cell.square_id}</span>
-            <span>${cell.emergency_count > 0 ? "🚨" : (cell.contains_demo_pipe ? "★" : "")}</span>
+            <span>${cell.contains_demo_pipe ? "<span style=\"color:#facc15;\" title=\"Содержит демо-участок GK-SYS-001417\">★</span> " : ""}${cell.square_id}</span>
+            <span>${cell.emergency_count > 0 ? "🚨" : ""}</span>
           </div>
           <div style="font-size:10.5px; color:var(--muted); margin:2px 0;">${cell.zone}</div>
           <div style="font-size:11px;">Риск: <b>${(r * 100).toFixed(1)}%</b></div>
@@ -1026,7 +1026,7 @@
       selectedSquareIdx = idx;
       renderPolygonGrid();
       const c = etlData.polygon_grid[idx];
-      document.getElementById("poly-detail-title").textContent = `${c.square_id} (${c.zone}) — ${c.pipes_count} участков`;
+      document.getElementById("poly-detail-title").textContent = `${c.contains_demo_pipe ? "★ " : ""}${c.square_id} (${c.zone}) — ${c.pipes_count} участков`;
       document.getElementById("poly-detail-body").innerHTML =
         `<div style="margin-bottom:8px;">Средний риск 12м: <b>${(c.avg_risk_12m * 100).toFixed(1)}%</b> · Макс. риск 3м: <b>${(c.max_risk_3m * 100).toFixed(1)}%</b> · Аварийных: <b>${c.emergency_count}</b></div>` +
         `<table><thead><tr><th>Код участка</th><th>Материал</th><th>Риск 3м</th><th>Риск 12м</th><th>Эшелон</th></tr></thead><tbody>` +
